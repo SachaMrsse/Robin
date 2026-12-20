@@ -6,6 +6,7 @@ import { isPeopleTarget, type PeopleTarget } from "@/lib/outreach/lookup-plan";
 
 export const WIDGETS = [
   { id: "stats", label: "Statistiques principales" },
+  { id: "works", label: "Ce qui marche" },
   { id: "flow", label: "Flux des candidatures (Sankey)" },
   { id: "todo", label: "Candidatures à finaliser" },
   { id: "recent", label: "Activité récente" },

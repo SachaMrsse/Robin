@@ -1,4 +1,5 @@
 import "server-only";
+import { winningSubjects } from "@/lib/data/insights";
 import { and, eq } from "drizzle-orm";
 import { resolveAI } from "@/lib/ai/resolve";
 import { getCompany } from "@/lib/data/companies";
@@ -102,7 +103,7 @@ export async function composeOutreach(userId: string, companyId: string, force?:
     try {
       const res = await ai.provider.chat(ai.apiKey, {
         model: ai.model,
-        system: hookPrompt(language),
+        system: hookPrompt(language, await winningSubjects(userId)),
         maxTokens: 400,
         messages: [{ role: "user", content: hookInput(company.name, candidate, news, company.notes) }],
       });

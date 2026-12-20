@@ -1492,4 +1492,28 @@ export const en: Record<string, string> = {
   "Le nom du site ne rappelle pas celui de l'entreprise.": "The site's name does not match the company's.",
   "Le site est dans un autre pays que l'entreprise.": "The site is in another country than the company.",
   "Ce lien n'est pas le site de l'entreprise.": "This link is not the company's website.",
+  "Ce qui marche": "What works",
+  "Par personne": "By person",
+  "Par secteur": "By sector",
+  "{0} mails envoyés · {1} réponses ({2} %)": "{0} emails sent · {1} replies ({2}%)",
+  "Encore {0} envois et Robin te dira ce qui marche le mieux pour toi.":
+    "{0} more emails and Robin will tell you what works best for you.",
+  "Pas d'écart net pour l'instant : continue, les tendances arrivent.":
+    "No clear difference yet: keep going, trends are coming.",
+  "Autres postes": "Other roles",
+  "Le secteur {0} te répond le plus : {1} % contre {2} % en moyenne. Cherches-en d'autres au tour 1.":
+    "{0} answers you most: {1}% against {2}% on average. Find more of them in round 1.",
+  "Écrire à « {0} » marche mieux : {1} % de réponses. Coche-les en premier dans Paramètres > Prospection.":
+    "Writing to “{0}” works better: {1}% replies. Tick them first in Settings > Prospecting.",
+  "Tes mails du {0} obtiennent {1} % de réponses : c'est ton meilleur jour d'envoi.":
+    "Your {0} emails get {1}% replies: it is your best day to send.",
+  "{0} répond le plus ({1} %) : vise plus d'entreprises là-bas.":
+    "{0} answers most ({1}%): aim at more companies there.",
+  dimanche: "Sunday",
+  lundi: "Monday",
+  mardi: "Tuesday",
+  mercredi: "Wednesday",
+  jeudi: "Thursday",
+  vendredi: "Friday",
+  samedi: "Saturday",
 };

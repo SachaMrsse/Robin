@@ -3,6 +3,8 @@ import { repairBounces } from "@/lib/outreach/bounces";
 import { intlLocale } from "@/lib/i18n/core";
 import { getLocale, getT } from "@/lib/i18n/server";
 import Link from "next/link";
+import { WhatWorks } from "@/components/dashboard/what-works";
+import { sentEmails } from "@/lib/data/insights";
 import { FlowDiagram } from "@/components/dashboard/flow-diagram";
 import { DashboardFilters } from "@/components/dashboard/filters";
 import { JobTitle } from "@/components/applications/job-title";
@@ -38,12 +40,13 @@ export default async function DashboardPage({
   const period = (PERIODS.some((p) => p.key === sp.period) ? sp.period : "90d") as PeriodKey;
   const kind = (KINDS.includes(sp.kind as KindFilter) ? sp.kind : "all") as KindFilter;
 
-  const [apps, hidden, demo, steps, today] = await Promise.all([
+  const [apps, hidden, demo, steps, today, sent] = await Promise.all([
     loadApplications(user.id, period, kind),
     getHiddenWidgets(user.id),
     hasDemoData(user.id),
     getOnboarding(user.id),
     todayActions(user.id, new Date()),
+    sentEmails(user.id),
   ]);
   const onboardingDone = steps.filter((s) => !s.optional).every((s) => s.done);
   const stats = computeStats(apps);
@@ -113,6 +116,8 @@ export default async function DashboardPage({
               </section>
             )}
           </div>
+
+          {show("works") && !demo && <WhatWorks rows={sent} />}
 
           {show("flow") && (
             <section>
