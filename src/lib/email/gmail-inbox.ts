@@ -1,4 +1,5 @@
 import { getT } from "@/lib/i18n/server";
+import { bouncedAddresses } from "@/lib/outreach/bounce";
 import "server-only";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -326,4 +327,39 @@ export async function getTrackedMail(userId: string, id: string) {
       company,
     };
   });
+}
+
+/**
+ * Addresses Gmail could not deliver to in the last `days` days, read from the
+ * "Delivery Status Notification" mails (mailer-daemon). Empty when Gmail cannot read.
+ */
+export async function bouncedSince(userId: string, days = 60): Promise<string[]> {
+  try {
+    if ((await gmailInboxState(userId)) !== "ready") return [];
+    return await withGmail(userId, async (token) => {
+      const list = await gmailGet<{ messages?: { id: string }[] }>(
+        token,
+        `/messages?${new URLSearchParams({ q: `from:(mailer-daemon OR postmaster) newer_than:${days}d`, maxResults: "50" })}`,
+      );
+      const found = await Promise.allSettled(
+        (list.messages ?? []).map((m) =>
+          gmailGet<{ snippet?: string; payload: { headers: { name: string; value: string }[] } }>(
+            token,
+            `/messages/${m.id}?format=metadata&metadataHeaders=X-Failed-Recipients`,
+          ),
+        ),
+      );
+      return [
+        ...new Set(
+          found.flatMap((r) =>
+            r.status === "fulfilled"
+              ? bouncedAddresses(header(r.value.payload.headers, "X-Failed-Recipients"), r.value.snippet ?? "")
+              : [],
+          ),
+        ),
+      ];
+    });
+  } catch {
+    return [];
+  }
 }

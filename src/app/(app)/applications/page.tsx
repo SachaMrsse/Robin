@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { repairBounces } from "@/lib/outreach/bounces";
 import { intlLocale } from "@/lib/i18n/core";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { eq } from "drizzle-orm";
@@ -64,6 +66,8 @@ export default async function ApplicationsPage({
       .from(schema.profiles)
       .where(eq(schema.profiles.userId, user.id)),
   ]);
+  // Bounced addresses are repaired in the background; the result shows on the next visit.
+  after(() => repairBounces(user.id));
   const now = new Date();
   // A sent application whose company wrote back since: flagged on its card, read in the Mailbox.
   const waiting = loaded.filter((a) => a.status === "applied" && a.companyId && a.appliedAt);

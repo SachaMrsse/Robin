@@ -1,5 +1,7 @@
 "use client";
 
+import { siteDoubt } from "@/lib/outreach/site-check";
+
 import { useT } from "@/lib/i18n/client";
 import { Loader2, Pencil, Search, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -129,6 +131,7 @@ const CHIPS: { key: string; label: string; test: (c: CompanyRow) => boolean }[] 
   { key: "nopeople", label: "Sans contact", test: (c) => c.contacts === 0 },
   { key: "applied", label: "Déjà candidaté", test: (c) => c.applications > 0 },
   { key: "raw", label: "À enrichir", test: (c) => !enriched(c) },
+  { key: "site", label: "Site à vérifier", test: (c) => Boolean(siteDoubt(c.name, c.domain, c.country ?? null)) },
 ];
 
 export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRow[]; initial?: string }) {
@@ -295,6 +298,14 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
                           <span className="truncate">{c.name}</span>
                           {c.isDemo && <span className="text-xs font-normal text-warning">{t("démo")}</span>}
                         </Link>
+                        {siteDoubt(c.name, c.domain, c.country ?? null) && (
+                          <p
+                            title={t(siteDoubt(c.name, c.domain, c.country ?? null)!)}
+                            className="mt-1 inline-flex rounded-full bg-warning/12 px-2 py-0.5 text-[11px] font-medium text-warning"
+                          >
+                            {t("Site à vérifier")}
+                          </p>
+                        )}
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
                           {[
                             c.domain,

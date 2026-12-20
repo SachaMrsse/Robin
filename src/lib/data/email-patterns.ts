@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { applyPattern, companyPattern } from "@/lib/outreach/email-pattern";
+import { siteDoubt } from "@/lib/outreach/site-check";
 
 const { companies, contacts } = schema;
 
@@ -26,7 +27,13 @@ const TRUSTED = ["verified", "found", "provided"];
  */
 export async function fillFromPatterns(userId: string, opts: { companyId?: string; hint?: string | null } = {}) {
   const list = await db
-    .select({ id: companies.id, domain: companies.domain, pattern: companies.emailPattern })
+    .select({
+      id: companies.id,
+      name: companies.name,
+      country: companies.country,
+      domain: companies.domain,
+      pattern: companies.emailPattern,
+    })
     .from(companies)
     .where(
       and(
@@ -63,6 +70,8 @@ export async function fillFromPatterns(userId: string, opts: { companyId?: strin
         .map((p) => ({ email: p.email!, fullName: p.fullName }));
     // The mail domain can differ from the site (acme.ai site, @acme.com addresses): a real
     // address of a named colleague tells which one is used.
+    // A site that may belong to another company: no guesses until a real address confirms it.
+    if (known(TRUSTED).length === 0 && siteDoubt(c.name, c.domain, c.country)) continue;
     const domain = mailDomain(known(TRUSTED), c.domain!);
     // Real addresses first, then what Hunter or an earlier run said, then (last) earlier guesses.
     const trusted = companyPattern(known(TRUSTED), domain);

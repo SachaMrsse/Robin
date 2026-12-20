@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { repairBounces } from "@/lib/outreach/bounces";
 import { intlLocale } from "@/lib/i18n/core";
 import { getLocale, getT } from "@/lib/i18n/server";
 import Link from "next/link";
@@ -30,6 +32,7 @@ export default async function DashboardPage({
   const t = await getT();
   const dl = intlLocale(await getLocale());
   const user = await requireUser();
+  after(() => repairBounces(user.id));
   const sp = await searchParams;
   await sweepNoResponse(user.id);
   const period = (PERIODS.some((p) => p.key === sp.period) ? sp.period : "90d") as PeriodKey;

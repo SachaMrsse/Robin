@@ -1488,4 +1488,8 @@ export const en: Record<string, string> = {
   "À relire": "To read",
   "Ne pas relancer": "Do not follow up",
   "À : {0}": "To: {0}",
+  "Site à vérifier": "Site to check",
+  "Le nom du site ne rappelle pas celui de l'entreprise.": "The site's name does not match the company's.",
+  "Le site est dans un autre pays que l'entreprise.": "The site is in another country than the company.",
+  "Ce lien n'est pas le site de l'entreprise.": "This link is not the company's website.",
 };
