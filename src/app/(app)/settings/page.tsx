@@ -147,7 +147,7 @@ export default async function ConnectionsPage({
             if (items.length === 0) return null;
             const step = nextStep(g.title, items, OAUTH_READY, t);
             return (
-              <li key={g.title} className="flex items-center gap-3 py-2.5 text-sm">
+              <li key={g.title} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5 text-sm">
                 <span
                   className={cn(
                     "grid size-6 shrink-0 place-items-center rounded-full text-[11px]",
@@ -156,8 +156,13 @@ export default async function ConnectionsPage({
                 >
                   {step.done ? "✓" : i + 1}
                 </span>
-                <span className="w-44 shrink-0 font-medium">{t(g.title)}</span>
-                <span className={cn("min-w-0 flex-1", step.done ? "text-muted-foreground" : "text-foreground")}>
+                <span className="font-medium sm:w-44 sm:shrink-0">{t(g.title)}</span>
+                <span
+                  className={cn(
+                    "min-w-0 basis-full pl-9 sm:basis-0 sm:flex-1 sm:pl-0",
+                    step.done ? "text-muted-foreground" : "text-foreground",
+                  )}
+                >
                   {step.text}
                 </span>
               </li>

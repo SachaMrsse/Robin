@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, gte, notInArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { repliesByCompany } from "@/lib/email/gmail-inbox";
+import { repliesWithin } from "@/lib/email/gmail-inbox";
 import { RELANCE_DAYS, stageOf } from "@/lib/outreach/targets";
 import type { Status } from "@/lib/stats/funnel";
 import { laneOf } from "@/lib/stats/pipeline";
@@ -48,7 +48,7 @@ export async function todayActions(userId: string, now: Date) {
   // Sent applications whose company wrote back since (read from Gmail, cached a few minutes).
   const sent = apps.filter((a) => a.status === "applied" && a.appliedAt && a.companyId);
   const mail = sent.length
-    ? await repliesByCompany(userId, new Date(Math.min(...sent.map((a) => a.appliedAt!.getTime()))))
+    ? await repliesWithin(userId, new Date(Math.min(...sent.map((a) => a.appliedAt!.getTime()))))
     : new Map<string, { at: Date }>();
   const answered = (a: (typeof apps)[number]) => {
     const r = a.companyId ? mail.get(a.companyId) : undefined;

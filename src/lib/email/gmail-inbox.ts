@@ -363,3 +363,14 @@ export async function bouncedSince(userId: string, days = 60): Promise<string[]>
     return [];
   }
 }
+
+/**
+ * repliesByCompany, but a page never waits more than `ms` for Gmail: past that it shows without
+ * replies, and the read keeps going in the background to fill the cache for the next visit.
+ */
+export function repliesWithin(userId: string, since: Date, ms = 2500) {
+  return Promise.race([
+    repliesByCompany(userId, since),
+    new Promise<Map<string, { mailId: string; at: Date }>>((done) => setTimeout(() => done(new Map()), ms)),
+  ]);
+}

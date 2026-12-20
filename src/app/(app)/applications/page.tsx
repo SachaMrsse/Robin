@@ -27,7 +27,7 @@ import {
   sweepRetention,
 } from "@/lib/data/applications";
 import { db, schema } from "@/lib/db";
-import { repliesByCompany } from "@/lib/email/gmail-inbox";
+import { repliesWithin } from "@/lib/email/gmail-inbox";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/stats/labels";
 import { LANES, laneOf, pipelineCounts, type LaneId } from "@/lib/stats/pipeline";
 
@@ -73,10 +73,7 @@ export default async function ApplicationsPage({
   const waiting = loaded.filter((a) => a.status === "applied" && a.companyId && a.appliedAt);
   const oldest = Math.min(...waiting.map((a) => new Date(a.appliedAt!).getTime()));
   const replies = waiting.length
-    ? await Promise.race([
-        repliesByCompany(user.id, new Date(Math.max(oldest, now.getTime() - 60 * 86_400_000))),
-        new Promise<Map<string, { mailId: string; at: Date }>>((done) => setTimeout(() => done(new Map()), 4000)),
-      ])
+    ? await repliesWithin(user.id, new Date(Math.max(oldest, now.getTime() - 60 * 86_400_000)), 4000)
     : new Map<string, { mailId: string; at: Date }>();
   const replyTo = (a: (typeof loaded)[number]) => {
     const r = a.status === "applied" && a.companyId ? replies.get(a.companyId) : undefined;
@@ -124,7 +121,7 @@ export default async function ApplicationsPage({
       {upcoming.length > 0 && (
         <section aria-label={t("À venir")} className="mb-8">
           <p className="eyebrow mb-3">{t("À venir")}</p>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {upcoming.map((a) => {
               const d = a.nextStepAt!;
               const timed = d.getHours() !== 0 || d.getMinutes() !== 0;

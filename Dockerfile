@@ -12,7 +12,9 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm build
+# The real secret comes from .env at run time; this one only quiets the build and never ships.
+# The repo has no public/ folder: create it so the runner stage can copy it.
+RUN mkdir -p public && BETTER_AUTH_SECRET=build-only-placeholder-secret-not-shipped pnpm build
 
 FROM node:22-alpine AS runner
 WORKDIR /app

@@ -1526,4 +1526,6 @@ export const en: Record<string, string> = {
     "when Gmail returns “address not found”, Robin marks the address, tries the next format if it was guessed, and puts the company back in round 3.",
   "sur l'Accueil, le taux de réponse par type de personne et par secteur, et des conseils tirés de tes propres envois.":
     "on Home, the answer rate by kind of person and sector, and tips drawn from your own emails.",
+  "Ouvrir le menu": "Open the menu",
+  "Fermer le menu": "Close the menu",
 };
