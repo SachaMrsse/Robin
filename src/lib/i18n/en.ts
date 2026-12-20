@@ -1516,4 +1516,14 @@ export const en: Record<string, string> = {
   jeudi: "Thursday",
   vendredi: "Friday",
   samedi: "Saturday",
+  "Quand une entreprise t'écrit, sa carte l'affiche.": "When a company writes to you, its card shows it.",
+  "lit le mail et préremplit Réponse, Appel ou Non avec la date : tu vérifies, puis tu enregistres.":
+    "reads the mail and prefills Reply, Call or No with the date: you check, then save.",
+  "au tour 3, Robin propose une seule relance courte pour les mails sans réponse depuis {0} jours. Elle part dans le même fil Gmail, au meilleur moment, et elle est annulée si l'entreprise répond avant.":
+    "in round 3, Robin offers one short follow-up for emails without an answer for {0} days. It goes in the same Gmail thread, at the best time, and is cancelled if the company replies first.",
+  "Adresses rejetées": "Rejected addresses",
+  "quand Gmail renvoie « adresse introuvable », Robin marque l'adresse, essaie le format suivant si elle était supposée, et remet l'entreprise au tour 3.":
+    "when Gmail returns “address not found”, Robin marks the address, tries the next format if it was guessed, and puts the company back in round 3.",
+  "sur l'Accueil, le taux de réponse par type de personne et par secteur, et des conseils tirés de tes propres envois.":
+    "on Home, the answer rate by kind of person and sector, and tips drawn from your own emails.",
 };

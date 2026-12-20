@@ -160,6 +160,29 @@ export default async function DocsPage() {
               {t(". Sans réponse après")} {t("{0} jours, elle passe dans Non.", [NO_RESPONSE_DAYS])}
             </p>
             <p>
+              {t("Quand une entreprise t'écrit, sa carte l'affiche.")} <b>{t("Classer avec l'IA")}</b>{" "}
+              {t("lit le mail et préremplit Réponse, Appel ou Non avec la date : tu vérifies, puis tu enregistres.")}
+            </p>
+            <p>
+              <b>{t("Relances")}</b> :{" "}
+              {t(
+                "au tour 3, Robin propose une seule relance courte pour les mails sans réponse depuis {0} jours. Elle part dans le même fil Gmail, au meilleur moment, et elle est annulée si l'entreprise répond avant.",
+                [RELANCE_DAYS],
+              )}
+            </p>
+            <p>
+              <b>{t("Adresses rejetées")}</b> :{" "}
+              {t(
+                "quand Gmail renvoie « adresse introuvable », Robin marque l'adresse, essaie le format suivant si elle était supposée, et remet l'entreprise au tour 3.",
+              )}
+            </p>
+            <p>
+              <b>{t("Ce qui marche")}</b> :{" "}
+              {t(
+                "sur l'Accueil, le taux de réponse par type de personne et par secteur, et des conseils tirés de tes propres envois.",
+              )}
+            </p>
+            <p>
               <b>{t("Une seule candidature en cours par entreprise.")}</b>{" "}
               {t("Robin refuse d'en créer une deuxième, et le filtre")} <b>{t("Doublons")}</b>{" "}
               {t("montre celles qui existent déjà. Survole une carte puis clique la corbeille pour la supprimer.")}

@@ -41,13 +41,19 @@ write something personal, attach the right CV, remember to follow up. Robin does
    - one known address teaches the company's format for free: `jane.d@acme.com` gives `tim.p@acme.com` for
      Tim Parker (marked as guessed);
    - Robin also looks for a public address on the web to learn that format;
-   - Hunter is used only for the companies you mark **Core**, within your monthly credits.
+   - Robin reads the company's team page (funds and advisory firms list theirs) for names, roles and the format;
+   - Hunter is used only for the companies you mark **Core**, within your monthly credits;
+   - a bounce notice in Gmail marks the address rejected and tries the next common format, and a website that
+     may belong to another company is flagged before any address is guessed on it.
 3. **Write.** A hook written from the company's latest news, why this company, who you are and what you are
    looking for, your CV and recommendation letter attached. Send now, keep as a draft, or **schedule at the best
    time**: Tuesday to Thursday 8 to 10 a.m. or Friday 4:30 p.m., in the company's time zone.
 
 **Tracking** then shows every email and application on one board. A spontaneous email moves to _Sent_ as soon
-as it is sent or saved to your drafts. When someone answers, click _They replied_: Reply, Call or No. The date goes straight into the Calendar app of your Mac (or an `.ics` file elsewhere).
+as it is sent or saved to your drafts. When a company writes back, its card says so: **Sort with AI** reads the mail and prefills Reply, Call or No with
+the date, you confirm. The date goes straight into the Calendar app of your Mac (or an `.ics` file elsewhere).
+Ten days without an answer, round 3 offers **one short follow-up** in the same Gmail thread, scheduled at the best
+time and cancelled if they reply first.
 Duplicates are merged, old dead ends are archived automatically, and an **Offer scoop** finds job posts that
 match your profile, with a fit score.
 
@@ -55,7 +61,7 @@ match your profile, with a fit score.
 
 |              |                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------- |
-| **Home**     | What to do today, upcoming dates, real numbers and the flow of your applications.             |
+| **Home**     | What to do today, replies to sort, **what works** (answer rate by person, sector, day).       |
 | **Contacts** | People and companies with filters (role, country, sector), one-click search for missing info. |
 | **Tools**    | A mailbox that shows only mail from your contacts, and a writing assistant (CV, letters).     |
 | **Excel**    | Import your tracking file and contacts (duplicates detected), export everything to `.xlsx`.   |
