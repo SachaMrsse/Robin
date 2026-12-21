@@ -6,6 +6,7 @@ import { isPeopleTarget, type PeopleTarget } from "@/lib/outreach/lookup-plan";
 
 export const WIDGETS = [
   { id: "stats", label: "Statistiques principales" },
+  { id: "works", label: "Ce qui marche" },
   { id: "flow", label: "Flux des candidatures (Sankey)" },
   { id: "todo", label: "Candidatures à finaliser" },
   { id: "recent", label: "Activité récente" },
@@ -90,6 +91,19 @@ export async function getPeopleTargets(userId: string): Promise<PeopleTarget[]> 
 
 export async function setPeopleTargets(userId: string, targets: PeopleTarget[]) {
   const preferences = { ...(await readPreferences(userId)), peopleTargets: targets };
+  await db
+    .insert(schema.userSettings)
+    .values({ userId, preferences })
+    .onConflictDoUpdate({ target: schema.userSettings.userId, set: { preferences } });
+}
+
+/** Whether a guessed address is checked with Hunter right before an email leaves (on by default). */
+export async function getVerifyGuessed(userId: string): Promise<boolean> {
+  return (await readPreferences(userId)).verifyGuessed !== false;
+}
+
+export async function setVerifyGuessed(userId: string, on: boolean) {
+  const preferences = { ...(await readPreferences(userId)), verifyGuessed: on };
   await db
     .insert(schema.userSettings)
     .values({ userId, preferences })

@@ -1,5 +1,7 @@
 "use client";
 
+import { intlLocale } from "@/lib/i18n/core";
+import { useLocale, useT } from "@/lib/i18n/client";
 import { sankey, sankeyLinkHorizontal, type SankeyLink, type SankeyNode } from "d3-sankey";
 import { Filter, ListChecks, Route, X } from "lucide-react";
 import Link from "next/link";
@@ -92,6 +94,8 @@ export function FlowDiagram({
   applications: AppRow[];
   period: string;
 }) {
+  const t = useT();
+  const dl = intlLocale(useLocale());
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<string | null>(null);
@@ -141,7 +145,7 @@ export function FlowDiagram({
     <div>
       <div ref={ref} className="relative w-full" onClick={() => setMenu(null)}>
         {layout && (
-          <svg width={width} height={layout.height} role="img" aria-label="Flux des candidatures">
+          <svg width={width} height={layout.height} role="img" aria-label={t("Flux des candidatures")}>
             <defs>
               <filter id="card-shadow" x="-20%" y="-30%" width="140%" height="170%">
                 <feDropShadow dx="0" dy="3" stdDeviation="5" floodColor="#0f172a" floodOpacity="0.07" />
@@ -157,21 +161,21 @@ export function FlowDiagram({
                   y={12}
                   className="fill-muted-foreground text-[9.5px] tracking-[0.16em] uppercase"
                 >
-                  {columnLabel(inColumn, d === Math.max(...cols))}
+                  {t(columnLabel(inColumn, d === Math.max(...cols)))}
                 </text>
               );
             })}
             <g fill="none">
               {layout.links.map((l, i) => {
                 const s = l.source as SN;
-                const t = l.target as SN;
+                const item = l.target as SN;
                 const lit = linkLit(l);
                 const gid = `flow-grad-${i}`;
                 return (
                   <g key={i}>
-                    <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1={s.x1} x2={t.x0}>
+                    <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1={s.x1} x2={item.x0}>
                       <stop offset="0%" stopColor={tone(s.id)} />
-                      <stop offset="100%" stopColor={tone(t.id)} />
+                      <stop offset="100%" stopColor={tone(item.id)} />
                     </linearGradient>
                     <path
                       d={sankeyLinkHorizontal()(l) ?? undefined}
@@ -179,14 +183,14 @@ export function FlowDiagram({
                       strokeWidth={Math.max(1.5, l.width ?? 1)}
                       strokeOpacity={focusIds ? (lit ? 0.85 : 0.06) : 0.62}
                       className="cursor-pointer transition-[stroke-opacity] duration-200"
-                      onMouseEnter={() => setHover(t.id)}
+                      onMouseEnter={() => setHover(item.id)}
                       onMouseLeave={() => setHover(null)}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setList({ label: `${s.label} → ${t.label}`, ids: l.applicationIds });
+                        setList({ label: `${t(s.label)} → ${t(item.label)}`, ids: l.applicationIds });
                       }}
                     >
-                      <title>{`${s.label} → ${t.label} : ${l.value}`}</title>
+                      <title>{`${t(s.label)} → ${t(item.label)} : ${l.value}`}</title>
                     </path>
                   </g>
                 );
@@ -225,9 +229,9 @@ export function FlowDiagram({
                     />
                     <rect x={9} y={9} width={18} height={18} rx={5} fill={tone(n.id)} fillOpacity={0.14} />
                     <circle cx={18} cy={18} r={3} fill={tone(n.id)} />
-                    <title>{n.label}</title>
+                    <title>{t(n.label)}</title>
                     <text x={34} y={20} className="fill-foreground text-[11.5px] font-medium">
-                      {fit(n.label, cardW < 150 ? 16 : 22)}
+                      {fit(t(n.label), cardW < 150 ? 16 : 22)}
                     </text>
                     <text x={34} y={35} className="fill-muted-foreground text-[10.5px] tabular-nums">
                       {n.value} · <tspan className="fill-foreground font-semibold">{pct(n.value, total)}</tspan>
@@ -246,9 +250,9 @@ export function FlowDiagram({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="border-b border-border px-3 py-2.5">
-              <p className="font-medium">{menu.node.label}</p>
+              <p className="font-medium">{t(menu.node.label)}</p>
               <p className="text-xs text-muted-foreground">
-                {menu.node.value} candidatures · {pct(menu.node.value, total)}
+                {t("{0} candidatures · {1}", [menu.node.value, pct(menu.node.value, total)])}
               </p>
             </div>
             <MenuItem
@@ -258,7 +262,7 @@ export function FlowDiagram({
                 setMenu(null);
               }}
             >
-              Voir les candidatures
+              {t("Voir les candidatures")}
             </MenuItem>
             <MenuItem
               icon={Route}
@@ -267,21 +271,21 @@ export function FlowDiagram({
                 setMenu(null);
               }}
             >
-              {pinned === menu.node.id ? "Ne plus isoler" : "Isoler ce parcours"}
+              {pinned === menu.node.id ? t("Ne plus isoler") : t("Isoler ce parcours")}
             </MenuItem>
             <Link
               href={`/?period=${period}&kind=spontaneous`}
               scroll={false}
               className="flex items-center gap-2.5 px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <Filter className="size-3.5" /> Seulement les spontanées
+              <Filter className="size-3.5" /> {t("Seulement les spontanées")}
             </Link>
             <Link
               href={`/?period=${period}&kind=job`}
               scroll={false}
               className="flex items-center gap-2.5 px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <Filter className="size-3.5" /> Seulement les offres publiées
+              <Filter className="size-3.5" /> {t("Seulement les offres publiées")}
             </Link>
           </div>
         )}
@@ -292,7 +296,8 @@ export function FlowDiagram({
           onClick={() => setPinned(null)}
           className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary"
         >
-          Parcours isolé : {graph.nodes.find((n) => n.id === pinned)?.label} <X className="size-3" />
+          {t("Parcours isolé : {0}", [t(graph.nodes.find((n) => n.id === pinned)?.label ?? "")])}{" "}
+          <X className="size-3" />
         </button>
       )}
 
@@ -300,10 +305,10 @@ export function FlowDiagram({
         <div className="mt-6 border-t border-border pt-5">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-sm font-medium">
-              {list.label} <span className="text-muted-foreground">· {listed.length}</span>
+              {t(list.label)} <span className="text-muted-foreground">· {listed.length}</span>
             </p>
             <button onClick={() => setList(null)} className="text-xs text-muted-foreground hover:text-foreground">
-              Fermer
+              {t("Fermer")}
             </button>
           </div>
           <ul className="max-h-72 divide-y divide-border overflow-auto">
@@ -315,10 +320,10 @@ export function FlowDiagram({
                 </span>
                 <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
                   <span className={cn(a.kind === "spontaneous" && "text-primary")}>
-                    {a.kind === "spontaneous" ? "Spontanée" : "Offre"}
+                    {a.kind === "spontaneous" ? t("Spontanée") : t("Offre")}
                   </span>
-                  <span>{STATUS_LABELS[a.status]}</span>
-                  <span className="w-14 text-right">{formatDate(a.date)}</span>
+                  <span>{t(STATUS_LABELS[a.status] ?? "")}</span>
+                  <span className="w-14 text-right">{formatDate(a.date, dl)}</span>
                 </span>
               </li>
             ))}

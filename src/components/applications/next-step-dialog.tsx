@@ -1,5 +1,7 @@
 "use client";
 
+import { intlLocale } from "@/lib/i18n/core";
+import { useLocale, useT } from "@/lib/i18n/client";
 import { CalendarPlus, Phone, Reply, X, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -19,10 +21,10 @@ const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Quick dates for "come back later": the first day of the next three months. */
-function monthStarts(now = new Date()) {
+function monthStarts(dl: string, now = new Date()) {
   return [1, 2, 3].map((k) => {
     const d = new Date(now.getFullYear(), now.getMonth() + k, 1);
-    return { value: isoDay(d), label: d.toLocaleDateString("fr-FR", { month: "long" }) };
+    return { value: isoDay(d), label: d.toLocaleDateString(dl, { month: "long" }) };
   });
 }
 
@@ -36,18 +38,23 @@ export function NextStepDialog({
   company,
   open,
   initial,
+  suggestion,
   onClose,
 }: {
   id: string;
   company: string;
   open: boolean;
   initial?: StepKind;
+  /** What Robin read in the company's mail: prefills the date, time and note. */
+  suggestion?: { day: string; time: string; note: string };
   onClose: () => void;
 }) {
+  const t = useT();
+  const dl = intlLocale(useLocale());
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [kind, setKind] = useState<StepKind>(initial ?? "reply");
-  const [day, setDay] = useState("");
+  const [day, setDay] = useState(suggestion?.day ?? "");
   const [state, action, pending] = useActionState<StepResult, FormData>(recordNextStepAction, null);
 
   useEffect(() => {
@@ -61,15 +68,15 @@ export function NextStepDialog({
     if (state?.ok) router.refresh();
     // Saved to the Mac's calendar: nothing more to do here.
     if (state?.ok && !state.ics) {
-      const t = setTimeout(onClose, 900);
-      return () => clearTimeout(t);
+      const timer = setTimeout(onClose, 900);
+      return () => clearTimeout(timer);
     }
   }, [state, router, onClose]);
 
   return (
     <dialog
       ref={ref}
-      aria-label={`Réponse de ${company}`}
+      aria-label={t("Réponse de {0}", [company])}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className="m-auto w-[min(480px,calc(100vw-2rem))] rounded-3xl bg-surface p-0 text-foreground shadow-[0_24px_80px_-24px_rgba(0,0,0,0.45)] ring-1 ring-border/60 backdrop:bg-black/40"
@@ -79,20 +86,20 @@ export function NextStepDialog({
         <input type="hidden" name="kind" value={kind} />
         <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="eyebrow">On m&apos;a répondu</p>
+            <p className="eyebrow">{t("On m'a répondu")}</p>
             <h2 className="mt-1 font-display text-2xl">{company}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label="Fermer"
+            aria-label={t("Fermer")}
           >
             <X className="size-4" />
           </button>
         </header>
 
-        <div role="radiogroup" aria-label="Réponse" className="grid grid-cols-3 gap-2">
+        <div role="radiogroup" aria-label={t("Réponse")} className="grid grid-cols-3 gap-2">
           {CHOICES.map((c) => (
             <button
               key={c.kind}
@@ -106,20 +113,20 @@ export function NextStepDialog({
               )}
             >
               <c.icon className="size-4" />
-              <span className="mt-2 block text-sm font-medium">{c.label}</span>
+              <span className="mt-2 block text-sm font-medium">{t(c.label)}</span>
             </button>
           ))}
         </div>
-        <p className="-mt-2 text-xs text-muted-foreground">{CHOICES.find((c) => c.kind === kind)!.hint}</p>
+        <p className="-mt-2 text-xs text-muted-foreground">{t(CHOICES.find((c) => c.kind === kind)!.hint)}</p>
 
         {kind !== "no" && (
           <fieldset className="space-y-3">
             <legend className="mb-2 text-sm font-medium">
-              {kind === "call" ? "Quand a lieu l'appel ?" : "Quand reprendre contact ?"}
+              {kind === "call" ? t("Quand a lieu l'appel ?") : t("Quand reprendre contact ?")}
             </legend>
             {kind === "reply" && (
               <div className="flex flex-wrap gap-1.5">
-                {monthStarts().map((m) => (
+                {monthStarts(dl).map((m) => (
                   <button
                     key={m.value}
                     type="button"
@@ -129,7 +136,7 @@ export function NextStepDialog({
                       day === m.value ? "bg-primary text-primary-foreground" : "bg-muted/70 hover:bg-muted",
                     )}
                   >
-                    {m.label}
+                    {t(m.label)}
                   </button>
                 ))}
               </div>
@@ -140,22 +147,40 @@ export function NextStepDialog({
                 name="when"
                 value={day}
                 onChange={(e) => setDay(e.target.value)}
-                aria-label="Date"
+                aria-label={t("Date")}
                 className="flex-1"
               />
-              {kind === "call" && <Input type="time" name="time" aria-label="Heure" className="w-32" />}
+              {kind === "call" && (
+                <Input
+                  type="time"
+                  name="time"
+                  defaultValue={suggestion?.time}
+                  aria-label={t("Heure")}
+                  className="w-32"
+                />
+              )}
             </div>
           </fieldset>
         )}
 
-        <Input name="note" placeholder="Note (facultatif) : ce qu'ils ont dit, avec qui…" aria-label="Note" />
+        {suggestion && (
+          <p className="rounded-lg bg-primary/8 px-3 py-2 text-xs text-primary">
+            {t("Robin a lu leur mail et prérempli : vérifie avant d'enregistrer.")}
+          </p>
+        )}
+        <Input
+          name="note"
+          defaultValue={suggestion?.note}
+          placeholder={t("Note (facultatif) : ce qu'ils ont dit, avec qui…")}
+          aria-label={t("Note")}
+        />
 
         {state && (
           <p role="status" className={cn("text-sm", state.ok ? "text-success" : "text-danger")}>
             {state.message}{" "}
             {state.ics && (
               <a href={state.ics} className="font-medium text-primary underline underline-offset-2">
-                Ajouter à mon calendrier (fichier)
+                {t("Ajouter à mon calendrier (fichier)")}
               </a>
             )}
           </p>
@@ -167,7 +192,7 @@ export function NextStepDialog({
           className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background hover:bg-foreground/85 disabled:opacity-50"
         >
           {kind !== "no" && <CalendarPlus className="size-4" />}
-          {pending ? "Enregistrement…" : kind === "no" ? "Noter le refus" : "Noter et ajouter au calendrier"}
+          {pending ? "Enregistrement…" : kind === "no" ? t("Noter le refus") : t("Noter et ajouter au calendrier")}
         </button>
       </form>
     </dialog>

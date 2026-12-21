@@ -9,7 +9,15 @@ const GENERIC =
 /** contact@, jobs@, hello@…: a shared box, not a person. */
 const isGenericLocal = (local: string) => GENERIC.test(local.toLowerCase());
 
-/** "Marie-Claire D'Arc" -> ["marie-claire", "darc"]. Accents and apostrophes removed, lower case. */
+/** Titles and credentials written around a name, never part of an address. */
+const NOT_A_NAME =
+  /^(dr|mr|mrs|ms|mme|mlle|prof|sir|jr|sr|ii|iii|mba|phd|cfa|cpa|caia|frm|acca|msc|bsc|llm|ceo|cfo|cto)$/;
+
+/**
+ * "Marie-Claire D'Arc" -> ["marie-claire", "darc"]. Accents and apostrophes removed, lower case.
+ * Nicknames in brackets, titles and credentials are dropped ("Harkishan Singh (Harry), MBA").
+ * Null when no usable last name is left: "Ebony H." cannot give an address.
+ */
 export function nameParts(fullName: string): { first: string; last: string } | null {
   const clean = (s: string) =>
     s
@@ -18,9 +26,17 @@ export function nameParts(fullName: string): { first: string; last: string } | n
       .toLowerCase()
       .replace(/['’.]/g, "")
       .replace(/[^a-z-]/g, "");
-  const words = fullName.trim().split(/\s+/).map(clean).filter(Boolean);
+  const words = fullName
+    .replace(/\([^)]*\)|\[[^\]]*\]|"[^"]*"/g, " ")
+    .split(/[,|]/)[0]
+    .trim()
+    .split(/\s+/)
+    .map(clean)
+    .filter((w) => w && !NOT_A_NAME.test(w));
   if (words.length < 2) return null;
-  return { first: words[0], last: words.slice(1).join("") };
+  const last = words.slice(1).join("");
+  if (last.replace(/-/g, "").length < 2) return null;
+  return { first: words[0], last };
 }
 
 function candidates(first: string, last: string): [Pattern, string][] {
@@ -88,12 +104,14 @@ export function readablePattern(pattern: string): string {
 
 /**
  * The address format a company uses, read from public pages that show real addresses
- * ("Jane Doe, jane.doe@acme.com"). A name next to the address decides; otherwise only an
- * unambiguous shape counts ("jane.doe" -> prenom.nom). Returns the most frequent one.
+ * ("Jane Doe, jane.doe@acme.com"). An address with the person's name next to it counts twice;
+ * a bare shape ("jane.doe" -> prenom.nom) once. One bare address is not enough: a format is
+ * returned only with a weight of 2 or more, so a single stray address never decides.
  */
 export function patternFromText(text: string, domain: string): { pattern: Pattern; seen: number } | null {
   const d = domain.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const counts = new Map<Pattern, number>();
+  const weights = new Map<Pattern, number>();
+  const seen = new Map<Pattern, Set<string>>();
   for (const m of text.matchAll(new RegExp(`([a-z0-9._%+-]+)@${d}\\b`, "gi"))) {
     const local = m[1].toLowerCase();
     if (isGenericLocal(local) || /\d/.test(local)) continue;
@@ -101,12 +119,20 @@ export function patternFromText(text: string, domain: string): { pattern: Patter
     // Overlapping pairs: "Contact Jane Doe" gives "Contact Jane" and "Jane Doe".
     const names = [...near.matchAll(/(?=(\p{Lu}[\p{Ll}'’-]+\s+\p{Lu}[\p{Ll}'’-]+))/gu)].map((x) => x[1]);
     let p = names.map((n) => detectPattern(`${local}@x`, n)).find(Boolean) ?? null;
+    let weight = 2;
     if (!p) {
       const [a, b, extra] = local.split(".");
       if (!extra && b && b.length >= 2) p = a.length === 1 ? "{f}.{last}" : a.length >= 2 ? "{first}.{last}" : null;
+      weight = 1;
     }
-    if (p) counts.set(p, (counts.get(p) ?? 0) + 1);
+    if (!p) continue;
+    // The same address repeated on a page is one piece of evidence, not several.
+    const addresses = seen.get(p) ?? new Set();
+    if (addresses.has(local)) continue;
+    addresses.add(local);
+    seen.set(p, addresses);
+    weights.set(p, (weights.get(p) ?? 0) + weight);
   }
-  const best = [...counts.entries()].sort((x, y) => y[1] - x[1])[0];
-  return best ? { pattern: best[0], seen: best[1] } : null;
+  const best = [...weights.entries()].sort((x, y) => y[1] - x[1])[0];
+  return best && best[1] >= 2 ? { pattern: best[0], seen: seen.get(best[0])!.size } : null;
 }

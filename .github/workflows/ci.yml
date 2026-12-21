@@ -7,14 +7,24 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: robin
+          POSTGRES_PASSWORD: robin
+          POSTGRES_DB: robin
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U robin" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgres://robin:robin@localhost:5432/robin
       BETTER_AUTH_SECRET: ci-secret-not-used-in-production-000000
       ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -23,4 +33,14 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # The whole loop on an empty database (no external API called).
+      - run: pnpm db:migrate
+      - run: pnpm test:db
       - run: pnpm build
+
+  docker:
+    # The one-command install (docker compose) must keep building.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --target runner -t robin:ci .

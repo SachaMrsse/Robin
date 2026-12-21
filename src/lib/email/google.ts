@@ -1,10 +1,11 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 import MailComposer from "nodemailer/lib/mail-composer";
 import type { VerifyResult } from "@/lib/integrations/types";
 import type { DraftInput } from "./imap";
 
 // Gmail through Google OAuth 2.0: no app password needed. Scope gmail.compose lets Robin create
-// drafts and send the emails the user clicks "Envoyer" on; gmail.readonly lets the Boîte mail page
+// drafts and send the emails the user clicks "Envoyer" on; gmail.readonly lets Suivi
 // list replies, filtered to the user's own contacts and companies (see gmail-inbox.ts).
 //
 // Each self-hosted instance creates its own OAuth client in Google Cloud. Its id and secret come
@@ -14,7 +15,7 @@ import type { DraftInput } from "./imap";
 const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN = "https://oauth2.googleapis.com/token";
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
-// compose: drafts and sends. readonly: lets the Boîte mail page show replies from your contacts.
+// compose: drafts and sends. readonly: lets Suivi see replies and bounces from the companies written to.
 const GOOGLE_SCOPES = "https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/gmail.readonly";
 
 export interface GoogleClient {
@@ -58,8 +59,10 @@ export async function googleConfigured() {
 }
 
 async function requireClient() {
+  const t = await getT();
   const client = await googleClient();
-  if (!client) throw new Error("Connexion Google non configurée : colle l'ID client et le secret dans Key & Connect.");
+  if (!client)
+    throw new Error(t("Connexion Google non configurée : colle l'ID client et le secret dans Key & Connect."));
   return client;
 }
 
@@ -174,6 +177,7 @@ export async function gmailAddress(accessToken: string) {
 }
 
 async function raw(d: DraftInput & { from?: string }) {
+  const t = await getT();
   const node = new MailComposer({
     from: d.from,
     to: d.to,
@@ -181,6 +185,8 @@ async function raw(d: DraftInput & { from?: string }) {
     subject: d.subject,
     text: d.text,
     attachments: d.attachments,
+    inReplyTo: d.inReplyTo,
+    references: d.inReplyTo,
   }).compile();
   // Keep the Bcc line: Gmail uses it to deliver the hidden copy, then removes it.
   node.keepBcc = true;
@@ -188,7 +194,10 @@ async function raw(d: DraftInput & { from?: string }) {
   // Gmail's simple endpoint refuses large bodies: say so clearly instead of a raw 413.
   if (encoded.length > GMAIL_MAX_RAW)
     throw new Error(
-      `Mail trop lourd pour Gmail (${(encoded.length / 1024 / 1024).toFixed(1)} Mo avec les pièces jointes, 4,5 Mo maximum). Compresse ton CV ou retire une pièce jointe dans Paramètres > Message.`,
+      t(
+        "Mail trop lourd pour Gmail ({0} Mo avec les pièces jointes, 4,5 Mo maximum). Compresse ton CV ou retire une pièce jointe dans Paramètres > Message.",
+        [(encoded.length / 1024 / 1024).toFixed(1)],
+      ),
     );
   return encoded;
 }
@@ -197,21 +206,24 @@ async function raw(d: DraftInput & { from?: string }) {
 const GMAIL_MAX_RAW = 4.5 * 1024 * 1024;
 
 export async function createGmailDraft(accessToken: string, d: DraftInput) {
+  const t = await getT();
   await gmail(accessToken, "/drafts", { message: { raw: await raw(d) } });
-  return "Brouillons (Gmail)";
+  return t("Brouillons (Gmail)");
 }
 
 export async function sendGmail(accessToken: string, d: DraftInput) {
-  return (await gmail<{ id: string }>(accessToken, "/messages/send", { raw: await raw(d) })).id;
+  const body = { raw: await raw(d), ...(d.threadId ? { threadId: d.threadId } : {}) };
+  return (await gmail<{ id: string }>(accessToken, "/messages/send", body)).id;
 }
 
 export async function verifyGoogle(refreshToken: string): Promise<VerifyResult> {
+  const t = await getT();
   try {
     const address = await gmailAddress(await googleAccess(refreshToken));
-    return { status: "connected", message: `Connecté à ${address}.` };
+    return { status: "connected", message: t("Connecté à {0}.", [address]) };
   } catch (err) {
     if ((err as { code?: string }).code === "invalid_grant") {
-      return { status: "requires_authorization", message: "Autorisation expirée : reconnecte-toi avec Google." };
+      return { status: "requires_authorization", message: t("Autorisation expirée : reconnecte-toi avec Google.") };
     }
     return { status: "connection_error", message: err instanceof Error ? err.message : String(err) };
   }

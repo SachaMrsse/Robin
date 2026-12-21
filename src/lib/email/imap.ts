@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 import { ImapFlow } from "imapflow";
 import { createTransport } from "nodemailer";
@@ -75,30 +76,33 @@ async function findDrafts(c: ImapFlow): Promise<string | null> {
 }
 
 export async function verifyEmail(conn: EmailConnection): Promise<VerifyResult> {
+  const t = await getT();
   const c = client(conn);
   try {
     await c.connect();
     const drafts = await findDrafts(c);
     await c.logout();
     if (!drafts) {
-      return { status: "connection_error", message: "Connecté, mais aucun dossier Brouillons trouvé." };
+      return { status: "connection_error", message: t("Connecté, mais aucun dossier Brouillons trouvé.") };
     }
-    return { status: "connected", message: `Connecté à ${conn.user}. Brouillons : ${drafts}.` };
+    return { status: "connected", message: t("Connecté à {0}. Brouillons : {1}.", [conn.user, drafts]) };
   } catch (err) {
     const e = err as { authenticationFailed?: boolean; message?: string };
     c.close();
     if (e.authenticationFailed && isMicrosoft(conn)) {
       return {
         status: "requires_authorization",
-        message:
+        message: t(
           "Microsoft refuse les mots de passe en IMAP depuis septembre 2024 (Outlook, Hotmail et la plupart des adresses d'école). Il faut une connexion OAuth, pas encore disponible dans Robin : utilise une adresse Gmail en attendant.",
+        ),
       };
     }
     if (e.authenticationFailed) {
       return {
         status: "invalid_credentials",
-        message:
+        message: t(
           "Identifiants refusés. Avec Gmail, il faut un mot de passe d'application, pas ton mot de passe habituel.",
+        ),
       };
     }
     return { status: "connection_error", message: `Connexion IMAP impossible : ${e.message ?? String(err)}` };
@@ -112,10 +116,14 @@ export interface DraftInput {
   subject: string;
   text: string;
   attachments?: { filename: string; content: Buffer }[];
+  /** A reply in an existing conversation: the Message-ID it answers, and Gmail's thread. */
+  inReplyTo?: string;
+  threadId?: string;
 }
 
 /** Saves a draft in the mailbox. Returns the Drafts folder used. */
 export async function createDraft(conn: EmailConnection, draft: DraftInput): Promise<string> {
+  const t = await getT();
   const node = new MailComposer({
     from: conn.user,
     to: draft.to,
@@ -132,7 +140,7 @@ export async function createDraft(conn: EmailConnection, draft: DraftInput): Pro
   await c.connect();
   try {
     const drafts = await findDrafts(c);
-    if (!drafts) throw new Error("Aucun dossier Brouillons trouvé.");
+    if (!drafts) throw new Error(t("Aucun dossier Brouillons trouvé."));
     await c.append(drafts, raw, ["\\Draft"]);
     return drafts;
   } finally {

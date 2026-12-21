@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { resolveAI } from "@/lib/ai/resolve";
@@ -13,6 +14,7 @@ export interface OnboardingStep {
 }
 
 export async function getOnboarding(userId: string): Promise<OnboardingStep[]> {
+  const t = await getT();
   const [profile] = await db
     .select({ headline: schema.profiles.headline, roles: schema.profiles.targetRoles })
     .from(schema.profiles)
@@ -34,7 +36,6 @@ export async function getOnboarding(userId: string): Promise<OnboardingStep[]> {
           "email",
           "exa",
           "hunter",
-          "openclaw",
         ]),
       ),
     );
@@ -49,61 +50,53 @@ export async function getOnboarding(userId: string): Promise<OnboardingStep[]> {
   return [
     {
       id: "profile",
-      label: "Décris ce que tu cherches",
-      hint: "Titre et postes visés : la base de toutes les recherches.",
+      label: t("Décris ce que tu cherches"),
+      hint: t("Titre et postes visés : la base de toutes les recherches."),
       href: "/profile",
       done: Boolean(profile?.headline && profile.roles.length),
     },
     {
       id: "ai",
-      label: "Connecte une IA",
-      hint: "Pour personnaliser les emails : une clé API Claude ou OpenAI.",
+      label: t("Connecte une IA"),
+      hint: t("Pour personnaliser les emails : une clé API Claude ou OpenAI."),
       href: "/settings",
       done: ai !== null,
     },
     {
       id: "cv",
-      label: "Ajoute ton CV",
-      hint: "Joint aux brouillons et lu par l'IA, qui n'invente rien d'autre.",
+      label: t("Ajoute ton CV"),
+      hint: t("Joint aux brouillons et lu par l'IA, qui n'invente rien d'autre."),
       href: "/profile#cv",
       done: cvs > 0,
     },
     {
       id: "contacts",
-      label: "Importe tes contacts",
-      hint: "Ton Excel existant, pour ne jamais rechercher deux fois.",
+      label: t("Importe tes contacts"),
+      hint: t("Ton Excel existant, pour ne jamais rechercher deux fois."),
       href: "/contacts?import=1",
       done: contacts > 0,
     },
     {
       id: "email",
-      label: "Connecte ta boîte mail",
-      hint: "Pour préparer les brouillons de candidature.",
+      label: t("Connecte ta boîte mail"),
+      hint: t("Pour préparer les brouillons de candidature."),
       href: "/settings?p=gmail",
       done: has("gmail") || has("email") || has("outlook"),
     },
     {
       id: "exa",
-      label: "Connecte Exa",
-      hint: "Pour découvrir des entreprises et des offres.",
+      label: t("Connecte {0}", ["Exa"]),
+      hint: t("Pour découvrir des entreprises et des offres."),
       href: "/settings",
       done: has("exa"),
       optional: true,
     },
     {
       id: "hunter",
-      label: "Connecte Hunter",
-      hint: "Pour trouver les emails des recruteurs.",
+      label: t("Connecte {0}", ["Hunter"]),
+      hint: t("Pour trouver les emails des recruteurs."),
       href: "/settings",
       done: has("hunter"),
-      optional: true,
-    },
-    {
-      id: "openclaw",
-      label: "Connecte OpenClaw",
-      hint: "Pour déléguer les actions à tes agents.",
-      href: "/settings/agents",
-      done: has("openclaw"),
       optional: true,
     },
   ];

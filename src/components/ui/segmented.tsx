@@ -1,3 +1,4 @@
+import { T } from "@/lib/i18n/client";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,7 @@ export function Segmented<T extends string>({
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {o.label}
+          <T>{o.label}</T>
           {o.count != null && <span className="ml-1.5 tabular-nums text-muted-foreground">{o.count}</span>}
         </Link>
       ))}

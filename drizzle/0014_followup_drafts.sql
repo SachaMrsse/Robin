@@ -1,0 +1,1 @@
+ALTER TABLE "email_drafts" ADD COLUMN "kind" text DEFAULT 'first' NOT NULL;

@@ -1,5 +1,7 @@
 "use client";
 
+import { LanguagePicker } from "@/components/settings/language-picker";
+import { useT } from "@/lib/i18n/client";
 import { BookOpen, ChevronUp, KeyRound, LogOut, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,6 +19,7 @@ const ITEMS = [
 
 /** The account block at the bottom of the sidebar: click it, a menu opens above. */
 export function AccountMenu({ name, email, image }: { name: string; email: string; image?: string | null }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -58,10 +61,11 @@ export function AccountMenu({ name, email, image }: { name: string; email: strin
               className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm hover:bg-muted"
             >
               <it.icon className="size-4 text-muted-foreground" strokeWidth={1.75} />
-              <span className="flex-1">{it.label}</span>
+              <span className="flex-1">{t(it.label)}</span>
               {it.kbd && <kbd className="text-[11px] text-muted-foreground">{it.kbd}</kbd>}
             </Link>
           ))}
+          <LanguagePicker className="mx-2.5 my-1.5 text-xs" />
           <div aria-hidden className="rule-dots mx-2.5 my-1.5" />
           <button
             type="button"
@@ -74,7 +78,7 @@ export function AccountMenu({ name, email, image }: { name: string; email: strin
             className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-danger hover:bg-danger/10"
           >
             <LogOut className="size-4" strokeWidth={1.75} />
-            Se déconnecter
+            {t("Se déconnecter")}
           </button>
         </div>
       )}

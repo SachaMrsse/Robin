@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import {
   ArrowLeft,
   ArrowRight,
@@ -47,8 +48,9 @@ const STEPS = ["Choisir", "Contexte", "Résultat"] as const;
 
 /** Three segments with labels: where you are in the wizard. */
 function Progress({ step }: { step: number }) {
+  const t = useT();
   return (
-    <ol className="mb-8 grid grid-cols-3 gap-2" aria-label="Étapes">
+    <ol className="mb-8 grid grid-cols-3 gap-2" aria-label={t("Étapes")}>
       {STEPS.map((label, i) => (
         <li key={label} aria-current={i + 1 === step ? "step" : undefined}>
           <span className={cn("block h-1 rounded-full", i + 1 <= step ? "bg-foreground" : "bg-border")} />
@@ -58,7 +60,7 @@ function Progress({ step }: { step: number }) {
               i + 1 === step ? "text-foreground" : "text-muted-foreground",
             )}
           >
-            {String(i + 1).padStart(2, "0")} · {label}
+            {String(i + 1).padStart(2, "0")} · {t(label)}
           </span>
         </li>
       ))}
@@ -67,12 +69,13 @@ function Progress({ step }: { step: number }) {
 }
 
 export function AssistantForm({ companies, aiReady }: { companies: string[]; aiReady: boolean }) {
+  const t = useT();
   const [step, setStep] = useState(1);
   const [task, setTask] = useState<Task>("cv");
   const [language, setLanguage] = useState<"fr" | "en">("fr");
   const [question, setQuestion] = useState("");
   const [state, action, pending] = useActionState<AssistantState, FormData>(askAssistantAction, null);
-  const t = TASKS[task];
+  const item = TASKS[task];
   const direct = task === "email" || task === "linkedin";
 
   return (
@@ -84,10 +87,10 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
 
         {/* Step 1: one click on a card moves on. */}
         <section hidden={step !== 1} className="space-y-6">
-          <h2 className="font-display text-3xl tracking-tight">Que veux-tu préparer ?</h2>
+          <h2 className="font-display text-3xl tracking-tight">{t("Que veux-tu préparer ?")}</h2>
           {GROUPS.map((g) => (
             <div key={g.id}>
-              <p className="eyebrow mb-2">{g.label}</p>
+              <p className="eyebrow mb-2">{t(g.label)}</p>
               <div className="grid gap-3 sm:grid-cols-3">
                 {(Object.keys(TASKS) as Task[])
                   .filter((k) => TASKS[k].group === g.id)
@@ -108,9 +111,9 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
                         )}
                       >
                         <Icon className="mb-3 size-5 text-muted-foreground" strokeWidth={1.75} />
-                        <span className="block text-sm font-medium">{TASKS[k].label}</span>
+                        <span className="block text-sm font-medium">{t(TASKS[k].label)}</span>
                         <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                          {TASKS[k].gets}
+                          {t(TASKS[k].gets)}
                         </span>
                       </button>
                     );
@@ -123,19 +126,19 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
         {/* Step 2: only what this document needs. Kept mounted so going back keeps the values. */}
         <section hidden={step !== 2} className="space-y-5">
           <div>
-            <p className="eyebrow mb-2">{t.label}</p>
-            <h2 className="font-display text-3xl tracking-tight">Le contexte</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Tu donnes : {t.gives}.</p>
+            <p className="eyebrow mb-2">{t(item.label)}</p>
+            <h2 className="font-display text-3xl tracking-tight">{t("Le contexte")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("Tu donnes : {0}.", [t(item.gives)])}</p>
           </div>
           <Card className="space-y-4 p-5">
             <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
               <div className="space-y-1.5">
-                <Label htmlFor="company">Entreprise {direct ? "" : "(facultatif)"}</Label>
+                <Label htmlFor="company">{t("Entreprise {0}", [direct ? "" : "(facultatif)"])}</Label>
                 <Input
                   id="company"
                   name="company"
                   list="assistant-companies"
-                  placeholder="Ex. Qonto"
+                  placeholder={t("Ex. Qonto")}
                   required={direct && step === 2}
                 />
                 <datalist id="assistant-companies">
@@ -145,8 +148,12 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
                 </datalist>
               </div>
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium text-muted-foreground">Langue</span>
-                <div role="radiogroup" aria-label="Langue" className="flex h-9 rounded-md border border-border p-0.5">
+                <span className="block text-xs font-medium text-muted-foreground">{t("Langue")}</span>
+                <div
+                  role="radiogroup"
+                  aria-label={t("Langue")}
+                  className="flex h-9 rounded-md border border-border p-0.5"
+                >
                   {(["fr", "en"] as const).map((l) => (
                     <button
                       key={l}
@@ -161,7 +168,7 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      {l === "fr" ? "Français" : "English"}
+                      {l === "fr" ? t("Français") : "English"}
                     </button>
                   ))}
                 </div>
@@ -169,14 +176,14 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
             </div>
             {companies.length > 0 && (
               <p className="-mt-1 text-xs text-muted-foreground">
-                Si l&apos;entreprise est dans tes contacts, Robin réutilise ce qu&apos;il sait déjà d&apos;elle.
+                {t("Si l'entreprise est dans tes contacts, Robin réutilise ce qu'il sait déjà d'elle.")}
               </p>
             )}
 
             {direct && (
               <div className="space-y-1.5">
-                <Label htmlFor="recipient">Destinataire (facultatif)</Label>
-                <Input id="recipient" name="recipient" placeholder="Ex. Bradley Lafond, CEO" />
+                <Label htmlFor="recipient">{t("Destinataire (facultatif)")}</Label>
+                <Input id="recipient" name="recipient" placeholder={t("Ex. Bradley Lafond, CEO")} />
               </div>
             )}
 
@@ -184,10 +191,10 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
               <div className="space-y-1.5">
                 <Label htmlFor="question">
                   {task === "answer"
-                    ? "Question du formulaire"
+                    ? t("Question du formulaire")
                     : task === "ask"
-                      ? "Ta demande"
-                      : "Un détail à utiliser (facultatif)"}
+                      ? t("Ta demande")
+                      : t("Un détail à utiliser (facultatif)")}
                 </Label>
                 <Textarea
                   id="question"
@@ -196,7 +203,9 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder={
-                    direct ? "Ex. Ils viennent de lever 5 M€. On a un contact en commun : Camille Martin." : undefined
+                    direct
+                      ? t("Ex. Ils viennent de lever 5 M€. On a un contact en commun : Camille Martin.")
+                      : undefined
                   }
                 />
                 {EXAMPLES[task] && (
@@ -216,27 +225,27 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
               </div>
             )}
 
-            {t.needsOffer || task === "ask" ? (
+            {item.needsOffer || task === "ask" ? (
               <div className="space-y-1.5">
-                <Label htmlFor="offer">Texte de l&apos;offre {t.needsOffer ? "" : "(facultatif)"}</Label>
+                <Label htmlFor="offer">{t("Texte de l'offre {0}", [item.needsOffer ? "" : t("(facultatif)")])}</Label>
                 <Textarea
                   id="offer"
                   name="offer"
                   rows={10}
-                  required={t.needsOffer && step === 2}
-                  placeholder="Colle ici tout le texte de l'offre : missions, profil recherché, lieu, dates."
+                  required={item.needsOffer && step === 2}
+                  placeholder={t("Colle ici tout le texte de l'offre : missions, profil recherché, lieu, dates.")}
                 />
               </div>
             ) : null}
           </Card>
           <div className="flex items-center justify-between gap-3">
             <Button type="button" variant="ghost" onClick={() => setStep(1)}>
-              <ArrowLeft className="size-4" /> Retour
+              <ArrowLeft className="size-4" /> {t("Retour")}
             </Button>
             <div className="flex items-center gap-3">
-              {!aiReady && <span className="text-xs text-warning">Connecte une IA dans Key &amp; Connect.</span>}
+              {!aiReady && <span className="text-xs text-warning">{t("Connecte une IA dans Key & Connect.")}</span>}
               <Button type="submit" variant="ink" className="h-10 px-5" disabled={pending || !aiReady}>
-                Préparer {t.label.toLowerCase()} <ArrowRight className="size-4" />
+                {t("Préparer {0}", [t(item.label).toLowerCase()])} <ArrowRight className="size-4" />
               </Button>
             </div>
           </div>
@@ -247,14 +256,14 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
       {step === 3 && (
         <section className="space-y-5">
           <div>
-            <p className="eyebrow mb-2">{t.label}</p>
-            <h2 className="font-display text-3xl tracking-tight">Le résultat</h2>
+            <p className="eyebrow mb-2">{t(item.label)}</p>
+            <h2 className="font-display text-3xl tracking-tight">{t("Le résultat")}</h2>
           </div>
           <Card aria-live="polite" className="min-h-72">
             {pending ? (
               <div className="flex min-h-72 flex-col items-center justify-center gap-3 p-8 text-sm text-muted-foreground">
                 <span className="size-4 animate-spin rounded-full border-2 border-border border-t-foreground" />
-                Robin rédige, 15 à 40 secondes.
+                {t("Robin rédige, 15 à 40 secondes.")}
               </div>
             ) : state?.ok ? (
               <>
@@ -268,20 +277,21 @@ export function AssistantForm({ companies, aiReady }: { companies: string[]; aiR
               </>
             ) : (
               <div className="flex min-h-72 items-center justify-center p-8 text-center text-sm text-danger">
-                {state && !state.ok ? state.message : "Rien à afficher."}
+                {state && !state.ok ? state.message : t("Rien à afficher.")}
               </div>
             )}
           </Card>
           <p className="text-xs text-muted-foreground">
-            Robin n&apos;utilise que ton profil et ton CV : rien n&apos;est inventé, rien n&apos;est envoyé. Relis avant
-            de copier.
+            {t(
+              "Robin n'utilise que ton profil et ton CV : rien n'est inventé, rien n'est envoyé. Relis avant de copier.",
+            )}
           </p>
           <div className="flex items-center justify-between gap-3">
             <Button type="button" variant="ghost" disabled={pending} onClick={() => setStep(2)}>
-              <ArrowLeft className="size-4" /> Modifier le contexte
+              <ArrowLeft className="size-4" /> {t("Modifier le contexte")}
             </Button>
             <Button type="button" variant="secondary" disabled={pending} onClick={() => setStep(1)}>
-              <RotateCcw className="size-3.5" /> Nouveau document
+              <RotateCcw className="size-3.5" /> {t("Nouveau document")}
             </Button>
           </div>
         </section>

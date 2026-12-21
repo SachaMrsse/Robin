@@ -1,5 +1,6 @@
 "use server";
 
+import { getLocale, getT } from "@/lib/i18n/server";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/session";
 import { IMPROVE_KINDS, improveText, suggestPeopleTargets, type ImproveKind } from "@/lib/ai/improve";
@@ -7,7 +8,7 @@ import { clearDemoData, seedDemoData } from "@/lib/demo/seed";
 
 export async function loadDemoAction() {
   const user = await requireUser();
-  await seedDemoData(user.id);
+  await seedDemoData(user.id, await getLocale());
   revalidatePath("/");
 }
 
@@ -57,21 +58,23 @@ export async function improveTextAction(
   kind: ImproveKind,
   text: string,
 ): Promise<{ ok: true; text: string } | { ok: false; message: string }> {
+  const t = await getT();
   const user = await requireUser();
   if (!IMPROVE_KINDS.includes(kind) || typeof text !== "string" || text.length > 20_000)
-    return { ok: false, message: "Demande invalide." };
+    return { ok: false, message: t("Demande invalide.") };
   try {
     return { ok: true, text: await improveText(user.id, kind, text) };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "L'IA n'a pas répondu." };
+    return { ok: false, message: err instanceof Error ? err.message : t("L'IA n'a pas répondu.") };
   }
 }
 
 export async function suggestPeopleTargetsAction(): Promise<{ ok: boolean; targets: string[]; message?: string }> {
+  const t = await getT();
   const user = await requireUser();
   try {
     return { ok: true, targets: await suggestPeopleTargets(user.id) };
   } catch (err) {
-    return { ok: false, targets: [], message: err instanceof Error ? err.message : "L'IA n'a pas répondu." };
+    return { ok: false, targets: [], message: err instanceof Error ? err.message : t("L'IA n'a pas répondu.") };
   }
 }

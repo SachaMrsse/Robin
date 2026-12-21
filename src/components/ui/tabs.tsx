@@ -1,3 +1,4 @@
+import { T } from "@/lib/i18n/client";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,7 @@ export function Tabs({ items, className }: { items: TabItem[]; className?: strin
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
-          {t.label}
+          <T>{t.label}</T>
           {t.count != null && <span className="ml-1.5 tabular-nums opacity-60">{t.count}</span>}
         </Link>
       ))}

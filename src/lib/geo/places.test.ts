@@ -28,3 +28,16 @@ describe("livesElsewhere", () => {
     expect(livesElsewhere("Recruiter Paris", null)).toBe(false);
   });
 });
+
+import { inCountry } from "./places";
+
+describe("inCountry", () => {
+  it("keeps a local domain or a description that names the country or a city", () => {
+    expect(inCountry("Payroll software", "acme.co.nz", "Nouvelle-Zélande")).toBe(true);
+    expect(inCountry("Fintech headquartered in Wellington", "acme.com", "Nouvelle-Zélande")).toBe(true);
+    expect(inCountry("Bank in Palmerston North", "acme.com", "Nouvelle-Zélande")).toBe(true);
+  });
+  it("drops a global brand that says nothing about the country", () => {
+    expect(inCountry("Payroll software for teams in Sydney, Australia", "acme.com", "Nouvelle-Zélande")).toBe(false);
+  });
+});

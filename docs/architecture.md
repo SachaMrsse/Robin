@@ -7,7 +7,7 @@ Browser ──> Next.js (App Router, server components + server actions)
                ├── src/lib/integrations ─> registry: status, capabilities, verify(), encrypted keys
                │      ├── src/lib/ai       Anthropic, OpenAI (+ OpenAI-compatible: Ollama, vLLM)
                │      ├── src/lib/search   Exa
-               │      └── src/lib/openclaw OpenClaw gateway (/v1/chat/completions, model = openclaw/<agent>)
+               │      └── src/lib/email    Gmail, Outlook, IMAP
                └── src/lib/stats ─────────> pure functions: stats + Sankey flows (unit tested)
 ```
 
@@ -20,6 +20,5 @@ Key choices:
   `user_id`. `src/proxy.ts` only does an optimistic redirect.
 - **Provider independence**: each integration is optional and isolated. Credentials resolve as
   "key saved by the user in Settings" then "server env var".
-- **One agent = one action**: `src/lib/openclaw/agents.ts` maps each app action to an OpenClaw agent.
 - **No invented numbers**: the dashboard is computed from `applications` + `application_events`. Demo rows are
   flagged `is_demo` and announced by a banner.

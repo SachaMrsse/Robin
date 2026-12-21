@@ -357,6 +357,8 @@ export const emailDrafts = pgTable(
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
     // Why the last automatic send failed (the draft goes back to "draft").
     lastError: text("last_error"),
+    // "first": the application email. "followup": the one reminder, sent in the same thread.
+    kind: text("kind").notNull().default("first"),
     ...timestamps,
   },
   (t) => [index("email_drafts_user_company_idx").on(t.userId, t.companyId)],

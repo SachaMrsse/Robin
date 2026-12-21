@@ -1,3 +1,7 @@
+import { after } from "next/server";
+import { repairBounces } from "@/lib/outreach/bounces";
+import { intlLocale } from "@/lib/i18n/core";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { eq } from "drizzle-orm";
 import { Archive, CalendarDays, Plus, Sparkles, Upload } from "lucide-react";
 import Link from "next/link";
@@ -23,6 +27,7 @@ import {
   sweepRetention,
 } from "@/lib/data/applications";
 import { db, schema } from "@/lib/db";
+import { repliesWithin } from "@/lib/email/gmail-inbox";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/stats/labels";
 import { LANES, laneOf, pipelineCounts, type LaneId } from "@/lib/stats/pipeline";
 
@@ -34,8 +39,9 @@ export default async function ApplicationsPage({
 }: {
   searchParams: Promise<{ view?: string; lane?: string; kind?: string }>;
 }) {
+  const t = await getT();
+  const dl = intlLocale(await getLocale());
   const user = await requireUser();
-  await sweepNoResponse(user.id);
   await sweepRetention(user.id);
   await mergeAllDuplicates(user.id);
   const { view, lane: laneParam, kind: kindParam } = await searchParams;
@@ -53,18 +59,37 @@ export default async function ApplicationsPage({
     if (l) q.set("lane", l);
     return `/applications${q.size ? `?${q}` : ""}`;
   };
-  const [withArchived, [profile]] = await Promise.all([
+  const [loaded, [profile]] = await Promise.all([
     listApplications(user.id),
     db
       .select({ roles: schema.profiles.targetRoles, places: schema.profiles.targetLocations })
       .from(schema.profiles)
       .where(eq(schema.profiles.userId, user.id)),
   ]);
+  // Bounced addresses are repaired in the background; the result shows on the next visit.
+  after(() => repairBounces(user.id));
   const now = new Date();
+  // A sent application whose company wrote back since: flagged on its card, read in the Mailbox.
+  const waiting = loaded.filter((a) => a.status === "applied" && a.companyId && a.appliedAt);
+  const oldest = Math.min(...waiting.map((a) => new Date(a.appliedAt!).getTime()));
+  const replies = waiting.length
+    ? await repliesWithin(user.id, new Date(Math.max(oldest, now.getTime() - 60 * 86_400_000)), 4000)
+    : new Map<string, { mailId: string; at: Date }>();
+  const replyTo = (a: (typeof loaded)[number]) => {
+    const r = a.status === "applied" && a.companyId ? replies.get(a.companyId) : undefined;
+    return r && a.appliedAt && r.at > new Date(a.appliedAt) ? r.mailId : undefined;
+  };
+  // A company that wrote back is never counted as "no reply", even before the user clicks "They replied".
+  const moved = await sweepNoResponse(
+    user.id,
+    waiting.filter((a) => replyTo(a)).map((a) => a.id),
+  );
+  const withArchived = moved ? await listApplications(user.id) : loaded;
   // Suivi shows what is alive; the archived stay one click away (and in the stats).
   const all = withArchived.filter((a) => !a.archivedAt);
   const archived = withArchived.filter((a) => a.archivedAt);
-  const apps = kind === "all" ? all : all.filter((a) => a.kind === kind);
+  const withReplies = all.map((a) => ({ ...a, replyMailId: replyTo(a) }));
+  const apps = kind === "all" ? withReplies : withReplies.filter((a) => a.kind === kind);
   const shown = lane ? apps.filter((a) => laneOf(a.status) === lane) : apps;
   // What comes next, soonest first: the same dates as in the calendar.
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -77,24 +102,26 @@ export default async function ApplicationsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Suivi"
-        title="Qui t'a répondu, et quand"
-        description="Quand on te répond, clique « On m'a répondu » : Réponse, Appel ou Non. La date part dans ton Calendrier."
+        eyebrow={t("Suivi")}
+        title={t("Qui t'a répondu, et quand")}
+        description={t(
+          "Quand on te répond, clique « On m'a répondu » : Réponse, Appel ou Non. La date part dans ton Calendrier.",
+        )}
         actions={
           <div className="text-right">
-            <p className="eyebrow">Taux de réponse</p>
+            <p className="eyebrow">{t("Taux de réponse")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
               <span className="font-display text-3xl text-foreground tabular-nums">{pct(counts.responseRate)}</span>{" "}
-              {counts.answered} / {counts.sent} envois
+              {t("{0} / {1} envois", [counts.answered, counts.sent])}
             </p>
           </div>
         }
       />
 
       {upcoming.length > 0 && (
-        <section aria-label="À venir" className="mb-8">
-          <p className="eyebrow mb-3">À venir</p>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <section aria-label={t("À venir")} className="mb-8">
+          <p className="eyebrow mb-3">{t("À venir")}</p>
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {upcoming.map((a) => {
               const d = a.nextStepAt!;
               const timed = d.getHours() !== 0 || d.getMinutes() !== 0;
@@ -107,15 +134,15 @@ export default async function ApplicationsPage({
                     <span>
                       <span className="block font-display text-lg">{d.getDate()}</span>
                       <span className="block text-[10px] uppercase">
-                        {d.toLocaleDateString("fr-FR", { month: "short" })}
+                        {d.toLocaleDateString(dl, { month: "short" })}
                       </span>
                     </span>
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{a.company ?? a.title}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {call ? "Appel" : "Relancer"}
-                      {timed && ` · ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`}
+                      {call ? t("Appel") : "Relancer"}
+                      {timed && ` · ${d.toLocaleTimeString(dl, { hour: "2-digit", minute: "2-digit" })}`}
                       {a.nextStepNote &&
                         ` · ${
                           /^https?:\/\//.test(a.nextStepNote.trim())
@@ -130,7 +157,7 @@ export default async function ApplicationsPage({
                   <Link
                     href={`/api/calendar/${a.id}`}
                     prefetch={false}
-                    title="Ajouter à mon calendrier"
+                    title={t("Ajouter à mon calendrier")}
                     className="ml-auto rounded-full p-2 text-muted-foreground hover:bg-surface hover:text-foreground"
                   >
                     <CalendarDays className="size-4" />
@@ -147,44 +174,58 @@ export default async function ApplicationsPage({
         panels={[
           {
             id: "search",
-            label: "Scoop des offres",
+            label: t("Scoop des offres"),
             icon: <Sparkles className="size-4" />,
             primary: true,
-            hint: "Robin cherche sur LinkedIn Jobs, les job boards et les sites carrières des entreprises que tu suis. L'IA note chaque offre selon ton profil : les plus pertinentes arrivent dans « Intéressant », avec le lien pour postuler.",
+            hint: t(
+              "Robin cherche sur LinkedIn Jobs, les job boards et les sites carrières des entreprises que tu suis. L'IA note chaque offre selon ton profil : les plus pertinentes arrivent dans « Intéressant », avec le lien pour postuler.",
+            ),
             content: <OfferFinder roles={profile?.roles ?? []} places={profilePlaces(profile?.places ?? [])} />,
           },
           {
             id: "add",
-            label: "Ajouter une candidature",
+            label: t("Ajouter une candidature"),
             icon: <Plus className="size-4" />,
-            hint: "Une offre où tu as postulé ou que tu veux garder. Si l'entreprise a déjà une carte, l'offre s'y ajoute.",
+            hint: t(
+              "Une offre où tu as postulé ou que tu veux garder. Si l'entreprise a déjà une carte, l'offre s'y ajoute.",
+            ),
             content: (
-              <ActionForm action={createApplicationAction} submit="Ajouter" hidden={{ kind: "job" }}>
+              <ActionForm action={createApplicationAction} submit={t("Ajouter")} hidden={{ kind: "job" }}>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <Input name="title" placeholder="Intitulé du poste" aria-label="Intitulé" required />
-                  <Input name="companyName" placeholder="Entreprise" aria-label="Entreprise" />
-                  <Select name="status" defaultValue="applied" aria-label="Statut">
+                  <Input name="title" placeholder={t("Intitulé du poste")} aria-label={t("Intitulé")} required />
+                  <Input name="companyName" placeholder={t("Entreprise")} aria-label={t("Entreprise")} />
+                  <Select name="status" defaultValue="applied" aria-label={t("Statut")}>
                     {STATUS_ORDER.map((s) => (
                       <option key={s} value={s}>
-                        {STATUS_LABELS[s]}
+                        {t(STATUS_LABELS[s] ?? "")}
                       </option>
                     ))}
                   </Select>
-                  <Input name="sourceUrl" placeholder="Lien de l'offre (https://…)" aria-label="Lien de l'offre" />
-                  <Input name="source" placeholder="Plateforme (LinkedIn, WTTJ…)" aria-label="Plateforme" />
-                  <Input name="companyWebsite" placeholder="Site de l'entreprise" aria-label="Site de l'entreprise" />
+                  <Input
+                    name="sourceUrl"
+                    placeholder={t("Lien de l'offre (https://…)")}
+                    aria-label={t("Lien de l'offre")}
+                  />
+                  <Input name="source" placeholder={t("Plateforme (LinkedIn, WTTJ…)")} aria-label={t("Plateforme")} />
+                  <Input
+                    name="companyWebsite"
+                    placeholder={t("Site de l'entreprise")}
+                    aria-label={t("Site de l'entreprise")}
+                  />
                 </div>
               </ActionForm>
             ),
           },
           {
             id: "import",
-            label: "Importer",
+            label: t("Importer"),
             icon: <Upload className="size-4" />,
-            hint: "Excel ou CSV. Colonnes reconnues : Entreprise, Poste, Type, Statut, Date d'envoi, Lien, Notes. Les doublons sont ignorés.",
+            hint: t(
+              "Excel ou CSV. Colonnes reconnues : Entreprise, Poste, Type, Statut, Date d'envoi, Lien, Notes. Les doublons sont ignorés.",
+            ),
             content: (
-              <ActionForm action={importApplicationsAction} submit="Importer" pendingLabel="Import…">
-                <FileInput name="file" accept=".xlsx,.csv" label="Choisir le fichier" required />
+              <ActionForm action={importApplicationsAction} submit={t("Importer")} pendingLabel={t("Import…")}>
+                <FileInput name="file" accept=".xlsx,.csv" label={t("Choisir le fichier")} required />
               </ActionForm>
             ),
           },
@@ -195,19 +236,19 @@ export default async function ApplicationsPage({
         <Tabs
           className="mb-0"
           items={[
-            { href: href({ view: "" }), label: "Tableau de bord", count: apps.length, active: board },
+            { href: href({ view: "" }), label: t("Tableau de bord"), count: apps.length, active: board },
             { href: href({ view: "table" }), label: "Liste", count: shown.length, active: !board && !archives },
             { href: href({ view: "archives" }), label: "Archives", count: archived.length, active: archives },
           ]}
         />
         <Segmented
-          label="Type"
+          label={t("Type")}
           active={kind}
           href={(k) => href({ kind: k })}
           options={[
-            { key: "all", label: "Tout", count: all.length },
-            { key: "spontaneous", label: "Spontanées", count: all.filter((a) => a.kind === "spontaneous").length },
-            { key: "job", label: "Offres", count: all.filter((a) => a.kind === "job").length },
+            { key: "all", label: t("Tout"), count: all.length },
+            { key: "spontaneous", label: t("Spontanées"), count: all.filter((a) => a.kind === "spontaneous").length },
+            { key: "job", label: t("Offres"), count: all.filter((a) => a.kind === "job").length },
           ]}
         />
       </div>
@@ -216,20 +257,21 @@ export default async function ApplicationsPage({
         <>
           <p className="mb-4 flex max-w-2xl items-start gap-2 text-sm text-muted-foreground">
             <Archive className="mt-0.5 size-4 shrink-0" />
-            Sorties du Suivi, jamais effacées : offres non retenues et réponses closes après {RETENTION.early / 30} mois
-            sans nouvelles, {RETENTION.late / 30} mois si tu es allé loin dans le process. Les personnes rencontrées
-            restent en « Piste » dans leurs notes de contact.
+            {t(
+              "Sorties du Suivi, jamais effacées : offres non retenues et réponses closes après {0} mois sans nouvelles, {1} mois si tu es allé loin dans le process. Les personnes rencontrées restent en « Piste » dans leurs notes de contact.",
+              [RETENTION.early / 30, RETENTION.late / 30],
+            )}
           </p>
           <ArchiveList apps={archived} />
         </>
       ) : apps.length === 0 ? (
-        <EmptyState title="Aucune candidature pour l'instant">
-          Cherche des offres avec Exa, ajoute-en une, ou importe ton fichier de suivi Excel.
+        <EmptyState title={t("Aucune candidature pour l'instant")}>
+          {t("Cherche des offres avec Exa, ajoute-en une, ou importe ton fichier de suivi Excel.")}
         </EmptyState>
       ) : board ? (
         <PipelineBoard apps={shown} now={now} />
       ) : shown.length === 0 ? (
-        <EmptyState title="Aucune candidature à ce stade" />
+        <EmptyState title={t("Aucune candidature à ce stade")} />
       ) : (
         <ApplicationTable apps={shown} />
       )}

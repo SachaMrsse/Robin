@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { intelLines } from "@/lib/text/clean";
 
 // Older briefs were written in English: show them with the same French labels.
@@ -10,7 +11,8 @@ const LABELS: [RegExp, string][] = [
 const frLabel = (l: string) => LABELS.find(([re]) => re.test(l))?.[1] ?? l;
 
 /** A company brief as a calm fact sheet: one line per point, label on the left. */
-export function IntelBrief({ intel }: { intel: string }) {
+export async function IntelBrief({ intel }: { intel: string }) {
+  const t = await getT();
   const lines = intelLines(intel);
   return (
     <dl className="divide-y divide-dotted divide-border overflow-hidden rounded-2xl bg-surface ring-1 ring-border/60">
@@ -26,7 +28,7 @@ export function IntelBrief({ intel }: { intel: string }) {
                 />
               ))}
             </span>
-            {l.label ? frLabel(l.label) : "À savoir"}
+            {l.label ? frLabel(l.label) : t("À savoir")}
           </dt>
           <dd className="text-sm leading-relaxed">{l.text}</dd>
         </div>

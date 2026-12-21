@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useState, useTransition } from "react";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/stats/labels";
 import type { Status } from "@/lib/stats/funnel";
@@ -21,12 +22,13 @@ export function StatusSelect({
   action: (id: string, status: Status) => Promise<string | null | void>;
   className?: string;
 }) {
+  const t = useT();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
     <>
       <select
-        aria-label="Statut"
+        aria-label={t("Statut")}
         defaultValue={status}
         disabled={pending}
         onChange={(e) => {
@@ -51,7 +53,7 @@ export function StatusSelect({
       >
         {STATUS_ORDER.map((s) => (
           <option key={s} value={s}>
-            {STATUS_LABELS[s]}
+            {t(STATUS_LABELS[s] ?? "")}
           </option>
         ))}
       </select>

@@ -1,3 +1,4 @@
+import { T } from "@/lib/i18n/client";
 import { Badge } from "@/components/ui/badge";
 import type { IntegrationStatus } from "@/lib/integrations/types";
 
@@ -10,12 +11,17 @@ const MAP: Record<IntegrationStatus, { label: string; tone: "success" | "neutral
 };
 
 export function StatusBadge({ status, untested }: { status: IntegrationStatus; untested?: boolean }) {
-  if (untested) return <Badge tone="warning">Non testé</Badge>;
+  if (untested)
+    return (
+      <Badge tone="warning">
+        <T>Non testé</T>
+      </Badge>
+    );
   const s = MAP[status];
   return (
     <Badge tone={s.tone}>
       <span className="size-1.5 rounded-full bg-current" />
-      {s.label}
+      <T>{s.label}</T>
     </Badge>
   );
 }

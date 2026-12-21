@@ -1,5 +1,6 @@
 "use server";
 
+import { getT } from "@/lib/i18n/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -12,8 +13,13 @@ import { composeOutreach } from "@/lib/outreach/compose";
 import { verifyContactEmail } from "@/lib/outreach/contacts";
 import { saveDraftToMailbox, sendOutreachDraft, updateDraft } from "@/lib/outreach/email";
 import { requireUser } from "@/lib/auth/session";
+import { canSendNow } from "@/lib/email/mailbox";
+import { dropFollowUp, prepareFollowUps, scheduleFollowUps } from "@/lib/outreach/follow-ups";
 import { discoverCompanies, type CompanyHit } from "@/lib/outreach/discover";
 import { hiringCompanies } from "@/lib/outreach/job-finder";
+import { companyNamesFromText, parsePastedJson, type PastedCompany } from "@/lib/outreach/paste-list";
+import { COUNTRIES } from "@/lib/geo/countries";
+import { ask } from "@/lib/ai/improve";
 import {
   BATCH_MAX,
   dismissBatch,
@@ -38,6 +44,7 @@ const SIZES: Record<string, string> = {
  * does not list is refused. An empty filter means "any of mine", picked at random (Scoop).
  */
 export async function discoverAction(_prev: DiscoverState, form: FormData): Promise<DiscoverState> {
+  const t = await getT();
   const user = await requireUser();
   const [p] = await db
     .select({
@@ -48,7 +55,7 @@ export async function discoverAction(_prev: DiscoverState, form: FormData): Prom
     })
     .from(schema.profiles)
     .where(eq(schema.profiles.userId, user.id));
-  if (!p) return { ok: false, message: "Complète ton profil (secteurs, postes, lieux) d'abord.", hits: [] };
+  if (!p) return { ok: false, message: t("Complète ton profil (secteurs, postes, lieux) d'abord."), hits: [] };
   const get = (k: string) => String(form.get(k) ?? "").trim();
   const pick = (k: string, allowed: string[]) => {
     const v = get(k);
@@ -60,7 +67,7 @@ export async function discoverAction(_prev: DiscoverState, form: FormData): Prom
   const placeValue = get("place");
   const place = placeValue ? pickPlace(p.places, placeValue) : anyOf(profilePlaces(p.places));
   if (!sector.ok || !role.ok || (placeValue && !place))
-    return { ok: false, message: "Ce filtre n'est pas dans ton profil. Ajoute-le d'abord dans Profil.", hits: [] };
+    return { ok: false, message: t("Ce filtre n'est pas dans ton profil. Ajoute-le d'abord dans Profil."), hits: [] };
   const kind = p.type === "alternance" ? "apprentices" : p.type === "stage" || !p.type ? "interns" : "junior profiles";
   const keywords = get("keywords").slice(0, 120);
   const query = [
@@ -86,7 +93,9 @@ export async function discoverAction(_prev: DiscoverState, form: FormData): Prom
     .filter(Boolean)
     .join(" ");
   try {
-    const found = hiring ? await hiringCompanies(user.id, jobQuery, n) : await discoverCompanies(user.id, query, n);
+    const found = hiring
+      ? await hiringCompanies(user.id, jobQuery, n)
+      : await discoverCompanies(user.id, query, n, place?.country);
     const hits = found.map((h) => ({
       ...h,
       ...(place?.country && { country: place.country }),
@@ -97,12 +106,16 @@ export async function discoverAction(_prev: DiscoverState, form: FormData): Prom
       ok: true,
       query: label,
       message: hits.length
-        ? `${hits.length} entreprise${hits.length > 1 ? "s" : ""} que tu n'as pas encore${hiring ? ", qui recrutent en ce moment" : ""}.`
-        : "Rien de nouveau avec ces filtres : relance (Robin change de combinaison) ou ajoute un mot-clé.",
+        ? t("{0} entreprise{1} que tu n'as pas encore{2}.", [
+            hits.length,
+            hits.length > 1 ? "s" : "",
+            hiring ? ", qui recrutent en ce moment" : "",
+          ])
+        : t("Rien de nouveau avec ces filtres : relance (Robin change de combinaison) ou ajoute un mot-clé."),
       hits,
     };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Erreur.", hits: [] };
+    return { ok: false, message: err instanceof Error ? err.message : t("Erreur."), hits: [] };
   }
 }
 
@@ -154,19 +167,20 @@ const Finish = z.object({
 });
 
 export async function finishOutreachAction(input: z.input<typeof Finish>): Promise<QueueResult> {
+  const t = await getT();
   const user = await requireUser();
   const p = Finish.safeParse(input);
-  if (!p.success) return { ok: false, message: "Destinataire, objet et texte requis." };
+  if (!p.success) return { ok: false, message: t("Destinataire, objet et texte requis.") };
   try {
     await updateDraft(user.id, p.data.draftId, { subject: p.data.subject, body: p.data.body, toEmail: p.data.to });
     if (p.data.intent === "send") {
       const r = await sendOutreachDraft(user.id, p.data.draftId);
       revalidatePath("/spontaneous");
-      return { ok: true, message: `Envoyé à ${p.data.to}${r.bcc ? `, copie cachée à ${r.bcc}` : ""}.` };
+      return { ok: true, message: t("Envoyé à {0}{1}.", [p.data.to, r.bcc ? t(", copie cachée à {0}", [r.bcc]) : ""]) };
     }
     const r = await saveDraftToMailbox(user.id, p.data.draftId);
     revalidatePath("/spontaneous");
-    return { ok: true, message: `Brouillon déposé dans « ${r.folder} ».` };
+    return { ok: true, message: t("Brouillon déposé dans « {0} ».", [r.folder]) };
   } catch (err) {
     return failed(err);
   }
@@ -174,6 +188,7 @@ export async function finishOutreachAction(input: z.input<typeof Finish>): Promi
 
 /** Leaves the company out of the sending list (it stays in the targets). */
 export async function skipOutreachAction(companyId: string): Promise<QueueResult> {
+  const t = await getT();
   const user = await requireUser();
   await db
     .update(schema.companies)
@@ -186,18 +201,19 @@ export async function skipOutreachAction(companyId: string): Promise<QueueResult
       ),
     );
   revalidatePath("/spontaneous");
-  return { ok: true, message: "Passée." };
+  return { ok: true, message: t("Passée.") };
 }
 
 export async function verifyOutreachAddressAction(contactId: string): Promise<QueueResult> {
+  const t = await getT();
   const user = await requireUser();
   try {
     const r = await verifyContactEmail(user.id, z.uuid().parse(contactId));
     revalidatePath("/spontaneous");
     const labels: Record<string, string> = {
       valid: "Adresse valide.",
-      invalid: "Adresse invalide : ne l'utilise pas.",
-      accept_all: "Le serveur accepte toutes les adresses : impossible de confirmer.",
+      invalid: t("Adresse invalide : ne l'utilise pas."),
+      accept_all: t("Le serveur accepte toutes les adresses : impossible de confirmer."),
     };
     return {
       ok: r.hunterStatus !== "invalid",
@@ -216,14 +232,15 @@ const BatchInput = z.object({
 });
 
 export async function startBatchAction(kind: BatchKind, ids: string[]): Promise<{ ok: boolean; message: string }> {
+  const t = await getT();
   const user = await requireUser();
   const p = BatchInput.safeParse({ kind, ids });
-  if (!p.success) return { ok: false, message: `Sélectionne entre 1 et ${BATCH_MAX} entreprises.` };
+  if (!p.success) return { ok: false, message: t("Sélectionne entre 1 et {0} entreprises.", [BATCH_MAX]) };
   try {
     const runId = await startBatch(user.id, p.data.kind, p.data.ids);
     after(() => runBatch(user.id, runId));
     revalidatePath("/spontaneous");
-    return { ok: true, message: "C'est parti." };
+    return { ok: true, message: t("C'est parti.") };
   } catch (err) {
     return failed(err);
   }
@@ -233,7 +250,7 @@ export async function batchStatusAction() {
   const user = await requireUser();
   const run = await latestBatch(user.id);
   // Cut by a server restart: pick it up again where it stopped.
-  if (run?.status === "running" && !isLive(run.id)) after(() => runBatch(user.id, run.id));
+  if (run?.status === "running" && !isLive(run.id, run.progress)) after(() => runBatch(user.id, run.id));
   return run;
 }
 
@@ -253,6 +270,7 @@ export async function dismissBatchAction(id: string) {
 export async function followManyAction(
   hits: { name: string; domain: string; snippet?: string | null; country?: string; sector?: string }[],
 ) {
+  const t = await getT();
   const user = await requireUser();
   const list = z
     .array(
@@ -292,6 +310,134 @@ export async function followManyAction(
   revalidatePath("/companies");
   return {
     ok: true,
-    message: `${list.length} entreprise${list.length > 1 ? "s" : ""} suivie${list.length > 1 ? "s" : ""} (${created} nouvelle${created > 1 ? "s" : ""}).`,
+    message: t("{0} entreprise{1} suivie{2} ({3} nouvelle{4}).", [
+      list.length,
+      list.length > 1 ? "s" : "",
+      list.length > 1 ? "s" : "",
+      created,
+      created > 1 ? "s" : "",
+    ]),
+  };
+}
+
+/** Round 3, follow-ups: writes the due ones as drafts to read before they leave. */
+export async function prepareFollowUpsAction(): Promise<{ ok: boolean; message: string }> {
+  const t = await getT();
+  const user = await requireUser();
+  try {
+    const r = await prepareFollowUps(user.id);
+    revalidatePath("/spontaneous");
+    const parts = [t("{0} relance{1} préparée{1}.", [r.prepared, r.prepared > 1 ? "s" : ""])];
+    if (r.notFound)
+      parts.push(
+        t("{0} brouillon{1} jamais envoyé{1} depuis Gmail, ignoré{1}.", [r.notFound, r.notFound > 1 ? "s" : ""]),
+      );
+    return { ok: true, message: parts.join(" ") };
+  } catch (err) {
+    return failed(err);
+  }
+}
+
+/** Schedules every prepared follow-up at the best slot of its company. */
+export async function scheduleFollowUpsAction(): Promise<{ ok: boolean; message: string }> {
+  const t = await getT();
+  const user = await requireUser();
+  if (!(await canSendNow(user.id))) return { ok: false, message: t("Connecte Gmail dans Key & Connect pour envoyer.") };
+  const n = await scheduleFollowUps(user.id);
+  revalidatePath("/spontaneous");
+  return { ok: true, message: t("{0} relance{1} programmée{1} au meilleur moment.", [n, n > 1 ? "s" : ""]) };
+}
+
+export async function dropFollowUpAction(id: string) {
+  const user = await requireUser();
+  await dropFollowUp(user.id, z.uuid().parse(id));
+  revalidatePath("/spontaneous");
+}
+
+const FollowUpEdit = z.object({ id: z.uuid(), body: z.string().trim().min(10).max(5000) });
+
+export async function saveFollowUpAction(id: string, body: string): Promise<{ ok: boolean; message: string }> {
+  const t = await getT();
+  const user = await requireUser();
+  const p = FollowUpEdit.safeParse({ id, body });
+  if (!p.success) return { ok: false, message: t("Le message est vide.") };
+  await db
+    .update(schema.emailDrafts)
+    .set({ body: p.data.body })
+    .where(
+      and(
+        eq(schema.emailDrafts.userId, user.id),
+        eq(schema.emailDrafts.id, p.data.id),
+        eq(schema.emailDrafts.kind, "followup"),
+        inArray(schema.emailDrafts.status, ["draft", "scheduled"]),
+      ),
+    );
+  revalidatePath("/spontaneous");
+  return { ok: true, message: t("Enregistré.") };
+}
+
+const PASTE_SYSTEM = `You clean a list of company names copied from a ranking or a database.
+Return only a JSON array: [{"name": "...", "domain": "..."}].
+- Keep real companies and organisations only; drop taglines, descriptions, people and places.
+- Merge duplicates and regional branches of the same organisation into one entry.
+- "domain": the official website domain (e.g. "xero.com"), only when you are sure; otherwise null.
+- Keep the order. No comment, no markdown.`;
+
+/**
+ * Tour 1, "Coller une liste": companies copied from anywhere (a stock list, a ranking, a startup
+ * database) are added and followed in one go, with their country. The text is read without AI
+ * first; the AI, when connected, then drops what is not a company and adds the domains it knows.
+ * The round is tagged like a search, so tour 2 proposes exactly these companies.
+ */
+export async function pasteCompaniesAction(
+  _prev: { ok: boolean; message: string } | null,
+  form: FormData,
+): Promise<{ ok: boolean; message: string }> {
+  const t = await getT();
+  const user = await requireUser();
+  const text = String(form.get("list") ?? "").slice(0, 60_000);
+  const country = COUNTRIES.find((c) => c.id === form.get("country"))?.label ?? null;
+  const sector =
+    String(form.get("sector") ?? "")
+      .trim()
+      .slice(0, 80) || null;
+  const names = companyNamesFromText(text);
+  if (names.length === 0) return { ok: false, message: t("Aucun nom d'entreprise trouvé dans ce texte.") };
+  let list: PastedCompany[] = names.map((name) => ({ name, domain: null }));
+  const cleaned = await ask(user.id, PASTE_SYSTEM, names.join("\n"), 8000)
+    .then((raw) => parsePastedJson(raw))
+    .catch(() => []);
+  // The AI may only shorten the list; an answer that lost most names is ignored.
+  if (cleaned.length >= names.length / 2) list = cleaned;
+  const campaign = `campaign:${new Date().toISOString().slice(0, 16)}`;
+  const ids: string[] = [];
+  let created = 0;
+  for (const c of list) {
+    const r = await upsertCompany(user.id, {
+      name: c.name,
+      website: c.domain,
+      source: "liste",
+      country,
+      sector,
+      follow: true,
+    });
+    if (r.created) created++;
+    ids.push(r.company.id);
+  }
+  await db
+    .update(schema.companies)
+    .set({ tags: sql`array_append(${schema.companies.tags}, ${campaign}::text)` })
+    .where(and(eq(schema.companies.userId, user.id), inArray(schema.companies.id, ids)));
+  revalidatePath("/spontaneous");
+  revalidatePath("/companies");
+  return {
+    ok: true,
+    message: t("{0} entreprise{1} suivie{2} ({3} nouvelle{4}). Le tour 2 te les propose.", [
+      ids.length,
+      ids.length > 1 ? "s" : "",
+      ids.length > 1 ? "s" : "",
+      created,
+      created > 1 ? "s" : "",
+    ]),
   };
 }

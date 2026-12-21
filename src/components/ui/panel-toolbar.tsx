@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ export function PanelToolbar({
   /** Right side of the bar: search, filters, export. */
   aside?: ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState<string | null>(initial ?? null);
   const current = panels.find((p) => p.id === open);
   return (
@@ -48,7 +50,7 @@ export function PanelToolbar({
               )}
             >
               {p.icon}
-              {p.label}
+              {t(p.label)}
             </button>
           );
         })}
@@ -57,18 +59,18 @@ export function PanelToolbar({
       {current && (
         <section
           className="mt-3 rounded-2xl bg-surface ring-1 ring-border/60 p-5 shadow-paper"
-          aria-label={current.label}
+          aria-label={t(current.label)}
         >
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-sm font-medium">{current.label}</h2>
-              {current.hint && <p className="mt-0.5 text-xs text-muted-foreground">{current.hint}</p>}
+              <h2 className="text-sm font-medium">{t(current.label)}</h2>
+              {current.hint && <p className="mt-0.5 text-xs text-muted-foreground">{t(current.hint)}</p>}
             </div>
             <button
               type="button"
               onClick={() => setOpen(null)}
               className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="Fermer"
+              aria-label={t("Fermer")}
             >
               <X className="size-4" />
             </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { Input, Label } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
 
 export function LoginForm({ allowSignup }: { allowSignup: boolean }) {
+  const t = useT();
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function LoginForm({ allowSignup }: { allowSignup: boolean }) {
         : await authClient.signUp.email({ email, password, name: String(form.get("name") || email) });
     setPending(false);
     if (error) {
-      setError(error.message ?? "Échec de la connexion.");
+      setError(error.message ?? t("Échec de la connexion."));
       return;
     }
     router.push("/");
@@ -34,19 +36,21 @@ export function LoginForm({ allowSignup }: { allowSignup: boolean }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h1 className="text-lg font-semibold tracking-tight">{mode === "signin" ? "Connexion" : "Créer ton compte"}</h1>
+      <h1 className="text-lg font-semibold tracking-tight">
+        {mode === "signin" ? "Connexion" : t("Créer ton compte")}
+      </h1>
       {mode === "signup" && (
         <div className="space-y-1.5">
-          <Label htmlFor="name">Nom</Label>
+          <Label htmlFor="name">{t("Nom")}</Label>
           <Input id="name" name="name" autoComplete="name" />
         </div>
       )}
       <div className="space-y-1.5">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t("Email")}</Label>
         <Input id="email" name="email" type="email" required autoComplete="email" />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="password">Mot de passe</Label>
+        <Label htmlFor="password">{t("Mot de passe")}</Label>
         <Input
           id="password"
           name="password"
@@ -55,11 +59,11 @@ export function LoginForm({ allowSignup }: { allowSignup: boolean }) {
           minLength={10}
           autoComplete={mode === "signin" ? "current-password" : "new-password"}
         />
-        {mode === "signup" && <p className="text-xs text-muted-foreground">10 caractères minimum.</p>}
+        {mode === "signup" && <p className="text-xs text-muted-foreground">{t("10 caractères minimum.")}</p>}
       </div>
       {error && <p className="text-sm text-danger">{error}</p>}
       <Button type="submit" variant="ink" className="w-full" disabled={pending}>
-        {pending ? "…" : mode === "signin" ? "Se connecter" : "Créer le compte"}
+        {pending ? "…" : mode === "signin" ? t("Se connecter") : t("Créer le compte")}
       </Button>
       {allowSignup && (
         <button
@@ -67,7 +71,7 @@ export function LoginForm({ allowSignup }: { allowSignup: boolean }) {
           onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
           className="w-full text-center text-xs text-muted-foreground hover:text-foreground"
         >
-          {mode === "signin" ? "Premier lancement ? Créer un compte" : "J'ai déjà un compte"}
+          {mode === "signin" ? t("Premier lancement ? Créer un compte") : t("J'ai déjà un compte")}
         </button>
       )}
     </form>

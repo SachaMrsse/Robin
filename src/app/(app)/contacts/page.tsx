@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { Plus, Upload } from "lucide-react";
 import { ContactsTable } from "@/components/crm/contacts-table";
 import { ContactsTabs } from "@/components/crm/contacts-tabs";
@@ -18,6 +19,7 @@ export default async function ContactsPage({
 }: {
   searchParams: Promise<{ q?: string; import?: string }>;
 }) {
+  const t = await getT();
   const user = await requireUser();
   const { q, import: importOpen } = await searchParams;
   const contacts = await listContacts(user.id, q, 5000);
@@ -25,9 +27,11 @@ export default async function ContactsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Contacts · Personnes"
-        title="Les gens à qui écrire"
-        description="Les personnes que tu connais ou que Robin a trouvées. Filtre en un clic, la loupe complète LinkedIn et email."
+        eyebrow={t("Contacts · Personnes")}
+        title={t("Les gens à qui écrire")}
+        description={t(
+          "Les personnes que tu connais ou que Robin a trouvées. Filtre en un clic, la loupe complète LinkedIn et email.",
+        )}
       />
       <ContactsTabs active="people" />
       <PanelToolbar
@@ -40,50 +44,54 @@ export default async function ContactsPage({
         panels={[
           {
             id: "add",
-            label: "Ajouter un contact",
+            label: t("Ajouter un contact"),
             icon: <Plus className="size-4" />,
             primary: true,
-            hint: "L'entreprise est retrouvée par son nom, ou créée.",
+            hint: t("L'entreprise est retrouvée par son nom, ou créée."),
             content: (
-              <ActionForm action={addContactFromListAction} submit="Ajouter" pendingLabel="Ajout…">
+              <ActionForm action={addContactFromListAction} submit={t("Ajouter")} pendingLabel={t("Ajout…")}>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <Input name="fullName" placeholder="Prénom Nom" aria-label="Nom" required />
-                  <Input name="title" placeholder="Poste" aria-label="Poste" />
-                  <Input name="companyName" placeholder="Entreprise" aria-label="Entreprise" />
-                  <Input name="email" type="email" placeholder="Email" aria-label="Email" />
+                  <Input name="fullName" placeholder={t("Prénom Nom")} aria-label={t("Nom")} required />
+                  <Input name="title" placeholder={t("Poste")} aria-label={t("Poste")} />
+                  <Input name="companyName" placeholder={t("Entreprise")} aria-label={t("Entreprise")} />
+                  <Input name="email" type="email" placeholder={t("Email")} aria-label={t("Email")} />
                   <div className="flex gap-2">
                     <Select
                       name="phoneKind"
                       defaultValue="mobile"
-                      aria-label="Type de numéro"
+                      aria-label={t("Type de numéro")}
                       className="w-32 shrink-0"
                     >
                       {PHONE_KINDS.map((k) => (
                         <option key={k.id} value={k.id}>
-                          {k.label}
+                          {t(k.label)}
                         </option>
                       ))}
                     </Select>
-                    <Input name="phone" type="tel" placeholder="Téléphone" aria-label="Téléphone" />
+                    <Input name="phone" type="tel" placeholder={t("Téléphone")} aria-label={t("Téléphone")} />
                   </div>
-                  <Input name="linkedinUrl" placeholder="https://www.linkedin.com/in/…" aria-label="LinkedIn" />
+                  <Input
+                    name="linkedinUrl"
+                    placeholder={t("https://www.linkedin.com/in/…")}
+                    aria-label={t("LinkedIn")}
+                  />
                 </div>
               </ActionForm>
             ),
           },
           {
             id: "import",
-            label: "Importer",
+            label: t("Importer"),
             icon: <Upload className="size-4" />,
-            hint: "Excel ou CSV. Les doublons sont détectés, les entreprises créées au passage.",
+            hint: t("Excel ou CSV. Les doublons sont détectés, les entreprises créées au passage."),
             content: <ImportSection />,
           },
         ]}
       />
 
       {contacts.length === 0 ? (
-        <EmptyState title={q ? "Aucun contact ne correspond." : "Aucun contact pour l'instant"}>
-          {!q && "Ajoute une personne ou importe la liste que tu as déjà (Excel ou CSV)."}
+        <EmptyState title={q ? t("Aucun contact ne correspond.") : t("Aucun contact pour l'instant")}>
+          {!q && t("Ajoute une personne ou importe la liste que tu as déjà (Excel ou CSV).")}
         </EmptyState>
       ) : (
         <ContactsTable rows={contacts} />

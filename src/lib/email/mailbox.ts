@@ -23,7 +23,7 @@ const OUTLOOK_EXPIRED = "Session Microsoft expirée : reconnecte Outlook dans Ke
  * saved; an expired authorization marks the card "à reconnecter" and throws a clear message.
  * The token stays in this function: it is never returned to a page or an API response.
  */
-export async function withOutlook<T>(userId: string, fn: (accessToken: string) => Promise<T>): Promise<T> {
+async function withOutlook<T>(userId: string, fn: (accessToken: string) => Promise<T>): Promise<T> {
   const cred = await resolveCredential(userId, getIntegration("outlook")!);
   if (!cred.secret || cred.source !== "user") throw new MissingIntegrationError("Connecte Outlook dans Key & Connect.");
   let access: string;

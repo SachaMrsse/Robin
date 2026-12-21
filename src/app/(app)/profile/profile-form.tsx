@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useActionState, useState } from "react";
 import {
   SEARCH_DETAILS,
@@ -82,26 +83,27 @@ function Field({
 }
 
 export function ProfileForm({ values: v }: { values: ProfileValues }) {
+  const t = useT();
   const [state, action, pending] = useActionState(saveProfileAction, null);
   return (
     <form action={action} className="max-w-4xl">
       <Section
         id="recherche"
-        title="Ce que tu cherches"
-        hint="Guide la découverte d'entreprises, d'offres et le ton des emails. Entrée pour ajouter."
+        title={t("Ce que tu cherches")}
+        hint={t("Guide la découverte d'entreprises, d'offres et le ton des emails. Entrée pour ajouter.")}
       >
-        <Field label="Destinations possibles" htmlFor="targetLocations" wide>
+        <Field label={t("Destinations possibles")} htmlFor="targetLocations" wide>
           <TagInput
             id="targetLocations"
             name="targetLocations"
             defaultValue={v.targetLocations}
-            placeholder="Paris, Londres, Remote…"
+            placeholder={t("Paris, Londres, Remote…")}
           />
         </Field>
-        <Field label="Postes visés" htmlFor="targetRoles" wide>
+        <Field label={t("Postes visés")} htmlFor="targetRoles" wide>
           <TagInput id="targetRoles" name="targetRoles" defaultValue={v.targetRoles} />
         </Field>
-        <Field label="Secteurs" htmlFor="targetSectors" wide>
+        <Field label={t("Secteurs")} htmlFor="targetSectors" wide>
           <TagInput id="targetSectors" name="targetSectors" defaultValue={v.targetSectors} />
         </Field>
         <SearchFields initial={v.search} />
@@ -109,75 +111,82 @@ export function ProfileForm({ values: v }: { values: ProfileValues }) {
 
       <Section
         id="identite"
-        title="Identité et signature"
-        hint="Ton titre et tes coordonnées. Coche ce qui doit apparaître sous ton nom, à la fin de chaque mail."
+        title={t("Identité et signature")}
+        hint={t("Ton titre et tes coordonnées. Coche ce qui doit apparaître sous ton nom, à la fin de chaque mail.")}
       >
-        <Field label="Titre" htmlFor="headline" wide>
+        <Field label={t("Titre")} htmlFor="headline" wide>
           <Input id="headline" name="headline" defaultValue={v.headline} />
           <AIImprove kind="headline" target="headline" className="mt-2" />
         </Field>
-        <Field label="Où tu es aujourd'hui" htmlFor="location">
+        <Field label={t("Où tu es aujourd'hui")} htmlFor="location">
           <Input id="location" name="location" defaultValue={v.location} />
         </Field>
-        <Field label="Téléphone" htmlFor="phone">
+        <Field label={t("Téléphone")} htmlFor="phone">
           <div className="flex gap-2">
-            <Select name="phoneKind" defaultValue={v.phoneKind} aria-label="Type de numéro" className="w-32 shrink-0">
+            <Select
+              name="phoneKind"
+              defaultValue={v.phoneKind}
+              aria-label={t("Type de numéro")}
+              className="w-32 shrink-0"
+            >
               {PHONE_KINDS.map((k) => (
                 <option key={k.id} value={k.id}>
-                  {k.label}
+                  {t(k.label)}
                 </option>
               ))}
             </Select>
             <Input id="phone" name="phone" type="tel" defaultValue={v.phone} placeholder="06 12 34 56 78" />
           </div>
         </Field>
-        <Field label="Email professionnel" htmlFor="professionalEmail">
+        <Field label={t("Email professionnel")} htmlFor="professionalEmail">
           <Input id="professionalEmail" name="professionalEmail" type="email" defaultValue={v.professionalEmail} />
         </Field>
-        <Field label="LinkedIn" htmlFor="linkedinUrl">
+        <Field label={t("LinkedIn")} htmlFor="linkedinUrl">
           <Input
             id="linkedinUrl"
             name="linkedinUrl"
             defaultValue={v.linkedinUrl}
-            placeholder="https://www.linkedin.com/in/..."
+            placeholder={t("https://www.linkedin.com/in/...")}
           />
         </Field>
-        <Field label="Site / portfolio" htmlFor="websiteUrl" wide>
-          <Input id="websiteUrl" name="websiteUrl" defaultValue={v.websiteUrl} placeholder="https://..." />
+        <Field label={t("Site / portfolio")} htmlFor="websiteUrl" wide>
+          <Input id="websiteUrl" name="websiteUrl" defaultValue={v.websiteUrl} placeholder={t("https://...")} />
         </Field>
         <SignatureFields v={v} />
       </Section>
 
-      <Section id="competences" title="Compétences et langues">
-        <Field label="Compétences" htmlFor="skills" wide>
+      <Section id="competences" title={t("Compétences et langues")}>
+        <Field label={t("Compétences")} htmlFor="skills" wide>
           <TagInput id="skills" name="skills" defaultValue={v.skills} />
         </Field>
-        <Field label="Langues" htmlFor="languages" wide>
+        <Field label={t("Langues")} htmlFor="languages" wide>
           <TagInput id="languages" name="languages" defaultValue={v.languages} />
         </Field>
       </Section>
 
       <Section
         id="presentation"
-        title="Présentation"
-        hint="Quelques lignes que l'IA reprend dans tes mails. « Améliorer avec l'IA » réécrit sans rien inventer."
+        title={t("Présentation")}
+        hint={t("Quelques lignes que l'IA reprend dans tes mails. « Améliorer avec l'IA » réécrit sans rien inventer.")}
       >
         <div className="sm:col-span-2">
-          <Textarea id="summary" name="summary" aria-label="Présentation" rows={6} defaultValue={v.summary} />
+          <Textarea id="summary" name="summary" aria-label={t("Présentation")} rows={6} defaultValue={v.summary} />
           <AIImprove kind="summary" target="summary" className="mt-2" />
         </div>
       </Section>
 
       <Section
         id="parcours"
-        title="Parcours détaillé"
-        hint="Expériences, projets, formation, avec les chiffres exacts. L'IA s'appuie dessus pour les CV, lettres et emails ciblés, sans relire ton PDF à chaque fois."
+        title={t("Parcours détaillé")}
+        hint={t(
+          "Expériences, projets, formation, avec les chiffres exacts. L'IA s'appuie dessus pour les CV, lettres et emails ciblés, sans relire ton PDF à chaque fois.",
+        )}
       >
         <div className="sm:col-span-2">
           <Textarea
             id="background"
             name="background"
-            aria-label="Parcours détaillé"
+            aria-label={t("Parcours détaillé")}
             rows={18}
             defaultValue={v.background}
             className="text-xs"
@@ -188,7 +197,7 @@ export function ProfileForm({ values: v }: { values: ProfileValues }) {
 
       <div className="sticky bottom-0 flex items-center gap-3 border-t border-border bg-background/90 py-4 backdrop-blur">
         <Button type="submit" variant="ink" size="sm" disabled={pending}>
-          {pending ? "Enregistrement…" : "Enregistrer le profil"}
+          {pending ? "Enregistrement…" : t("Enregistrer le profil")}
         </Button>
         {state && !pending && (
           <span role="status" className={cn("text-xs", state.ok ? "text-success" : "text-danger")}>
@@ -201,6 +210,7 @@ export function ProfileForm({ values: v }: { values: ProfileValues }) {
 }
 
 function SearchFields({ initial }: { initial: SearchParts }) {
+  const t = useT();
   const [p, setP] = useState<SearchParts>(initial);
   const set = (k: keyof SearchParts) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setP((x) => {
@@ -218,17 +228,17 @@ function SearchFields({ initial }: { initial: SearchParts }) {
   return (
     <div className="space-y-4 sm:col-span-2">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Type de poste" htmlFor="searchType">
+        <Field label={t("Type de poste")} htmlFor="searchType">
           <Select id="searchType" name="searchType" value={p.type ?? ""} onChange={set("type")} className="w-full">
-            <option value="">Choisir…</option>
-            {SEARCH_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
+            <option value="">{t("Choisir…")}</option>
+            {SEARCH_TYPES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {t(item.label)}
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Précision (facultatif)" htmlFor="searchDetail">
+        <Field label={t("Précision (facultatif)")} htmlFor="searchDetail">
           {details.length > 0 ? (
             <Select
               id="searchDetail"
@@ -237,10 +247,10 @@ function SearchFields({ initial }: { initial: SearchParts }) {
               onChange={set("detail")}
               className="w-full"
             >
-              <option value="">Aucune</option>
+              <option value="">{t("Aucune")}</option>
               {details.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.label}
+                  {t(d.label)}
                 </option>
               ))}
             </Select>
@@ -250,14 +260,14 @@ function SearchFields({ initial }: { initial: SearchParts }) {
               name="searchDetail"
               value={p.detail ?? ""}
               onChange={set("detail")}
-              placeholder="en finance, en M&A…"
+              placeholder={t("en finance, en M&A…")}
             />
           )}
         </Field>
-        <Field label="À partir de" htmlFor="searchStart">
+        <Field label={t("À partir de")} htmlFor="searchStart">
           <Input id="searchStart" name="searchStart" type="month" value={p.start ?? ""} onChange={set("start")} />
         </Field>
-        <Field label="Durée (facultatif)" htmlFor="searchDuration">
+        <Field label={t("Durée (facultatif)")} htmlFor="searchDuration">
           <Select
             id="searchDuration"
             name="searchDuration"
@@ -266,7 +276,7 @@ function SearchFields({ initial }: { initial: SearchParts }) {
             disabled={durations.length === 0}
             className="w-full"
           >
-            <option value="">{durations.length ? "Indifférente" : "Sans objet"}</option>
+            <option value="">{durations.length ? t("Indifférente") : t("Sans objet")}</option>
             {durations.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -277,11 +287,11 @@ function SearchFields({ initial }: { initial: SearchParts }) {
         </Field>
       </div>
       <p className="rounded-xl bg-primary/5 px-4 py-3 text-sm ring-1 ring-primary/15">
-        <span className="text-xs text-muted-foreground">Dans tes mails : </span>
+        <span className="text-xs text-muted-foreground">{t("Dans tes mails :")} </span>
         {sentence ? (
-          <>« Je recherche actuellement {sentence}. »</>
+          <>{t("« Je recherche actuellement {0}. »", [sentence])}</>
         ) : (
-          <span className="text-muted-foreground">choisis un type de poste.</span>
+          <span className="text-muted-foreground">{t("choisis un type de poste.")}</span>
         )}
       </p>
     </div>
@@ -289,6 +299,7 @@ function SearchFields({ initial }: { initial: SearchParts }) {
 }
 
 function SignatureFields({ v }: { v: ProfileValues }) {
+  const t = useT();
   const [fields, setFields] = useState<string[]>(v.signatureFields);
   const line = contactLine(
     {
@@ -302,7 +313,7 @@ function SignatureFields({ v }: { v: ProfileValues }) {
   );
   return (
     <div className="space-y-3 sm:col-span-2">
-      <p className="text-sm font-medium">Me contacter par</p>
+      <p className="text-sm font-medium">{t("Me contacter par")}</p>
       <div className="flex flex-wrap gap-2">
         {SIGNATURE_FIELDS.map((f) => {
           const on = fields.includes(f.id);
@@ -324,16 +335,16 @@ function SignatureFields({ v }: { v: ProfileValues }) {
                 onChange={() => setFields((x) => (on ? x.filter((y) => y !== f.id) : [...x, f.id]))}
                 className="sr-only"
               />
-              {f.label}
+              {t(f.label)}
             </label>
           );
         })}
       </div>
       <div className="rounded-xl bg-surface px-4 py-3 text-sm leading-relaxed ring-1 ring-border/60">
-        <p className="mb-1 text-xs text-muted-foreground">Aperçu de la signature (après enregistrement)</p>
-        <p>Bien cordialement,</p>
-        <p>{v.name || "Ton nom"}</p>
-        <p className="text-muted-foreground">{line || "Aucune coordonnée cochée."}</p>
+        <p className="mb-1 text-xs text-muted-foreground">{t("Aperçu de la signature (après enregistrement)")}</p>
+        <p>{t("Bien cordialement,")}</p>
+        <p>{v.name || t("Ton nom")}</p>
+        <p className="text-muted-foreground">{line || t("Aucune coordonnée cochée.")}</p>
       </div>
     </div>
   );

@@ -1,24 +1,28 @@
+import { getT } from "@/lib/i18n/server";
 import { Check } from "lucide-react";
 import type { ProfileCheck } from "@/lib/data/profile-score";
 import { cn } from "@/lib/utils";
 
 /** How ready the profile is, and what to fill next, each item a link to its field. */
-export function ProfileScoreCard({ score, checks }: { score: number; checks: ProfileCheck[] }) {
+export async function ProfileScoreCard({ score, checks }: { score: number; checks: ProfileCheck[] }) {
+  const t = await getT();
   const todo = checks.filter((c) => !c.done);
   return (
     <section
       className="mb-8 max-w-4xl rounded-2xl bg-surface ring-1 ring-border/60 p-5 shadow-paper"
-      aria-label="Complétude du profil"
+      aria-label={t("Complétude du profil")}
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Profil prêt à</p>
+          <p className="eyebrow">{t("Profil prêt à")}</p>
           <p className="mt-1 font-display text-5xl leading-none tabular-nums">{score} %</p>
         </div>
         <p className="max-w-sm text-sm text-muted-foreground">
           {todo.length === 0
-            ? "Tout est là. Robin a ce qu'il faut pour écrire des mails qui te ressemblent."
-            : "Plus ton profil est complet, plus les mails sont précis. Robin n'invente rien : il n'utilise que ce qui est ici."}
+            ? t("Tout est là. Robin a ce qu'il faut pour écrire des mails qui te ressemblent.")
+            : t(
+                "Plus ton profil est complet, plus les mails sont précis. Robin n'invente rien : il n'utilise que ce qui est ici.",
+              )}
         </p>
       </div>
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -49,9 +53,9 @@ export function ProfileScoreCard({ score, checks }: { score: number; checks: Pro
                 <span
                   className={cn("font-medium", c.done && "font-normal line-through decoration-muted-foreground/40")}
                 >
-                  {c.label}
+                  {t(c.label)}
                 </span>
-                {!c.done && <span className="block text-xs text-muted-foreground">{c.why}</span>}
+                {!c.done && <span className="block text-xs text-muted-foreground">{t(c.why)}</span>}
               </span>
             </a>
           </li>

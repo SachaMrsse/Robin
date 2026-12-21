@@ -1,7 +1,8 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 import { companyKey } from "@/lib/outreach/company-key";
 import { mergeDuplicateCompanies } from "./dedupe";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { AppRow } from "@/lib/import/applications";
 import type { Status } from "@/lib/stats/funnel";
@@ -166,7 +167,7 @@ async function mergeCompanyApplications(userId: string, companyId: string) {
     );
   if (rows.length < 2) return null;
   // Furthest first; at the same stage, a real job title beats an "À compléter" placeholder.
-  const named = (t: string) => (/^à compléter$/i.test(t.trim()) ? 0 : 1);
+  const named = (item: string) => (/^à compléter$/i.test(item.trim()) ? 0 : 1);
   const [leader, ...others] = [...rows].sort(
     (a, b) =>
       RANK[b.status] - RANK[a.status] ||
@@ -387,7 +388,7 @@ export async function importApplications(userId: string, rows: AppRow[]) {
  * so the dashboard periods stay right. Cheap (one query), run when a pipeline page opens.
  * A reply later is just a new status: the user moves it, nothing is lost.
  */
-export async function sweepNoResponse(userId: string) {
+export async function sweepNoResponse(userId: string, skipIds: string[] = []) {
   const moved = await db
     .update(applications)
     .set({ status: "no_response" })
@@ -395,6 +396,7 @@ export async function sweepNoResponse(userId: string) {
       and(
         eq(applications.userId, userId),
         eq(applications.status, "applied"),
+        skipIds.length ? notInArray(applications.id, skipIds) : undefined,
         sql`${applications.appliedAt} < now() - make_interval(days => ${NO_RESPONSE_DAYS})`,
         // Only once: if the user moved it back to "applied", that choice stays.
         sql`not exists (select 1 from ${applicationEvents} e where e.application_id = ${applications.id} and e.to_status = 'no_response')`,
@@ -473,7 +475,7 @@ export async function sweepRetention(userId: string) {
         )})`,
       ),
     );
-  const talkedIds = new Set(talked.map((t) => t.id));
+  const talkedIds = new Set(talked.map((entry) => entry.id));
   const month = new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   for (const a of archived) {
     if (!a.contactId || !talkedIds.has(a.id)) continue;
@@ -528,6 +530,7 @@ const STEP_STATUS: Record<NextStep["kind"], Status> = { reply: "screening", call
  * the date moves the event instead of adding a second one.
  */
 export async function recordNextStep(userId: string, id: string, step: NextStep): Promise<CalendarSync> {
+  const t = await getT();
   const { parseWhen, eventTitle } = await import("@/lib/calendar/ics");
   const { macCalendarFor, putMacEvent, deleteMacEvent } = await import("@/lib/calendar/macos");
   const { getCalendarName } = await import("./settings");
@@ -546,7 +549,7 @@ export async function recordNextStep(userId: string, id: string, step: NextStep)
     .leftJoin(companies, eq(companies.id, applications.companyId))
     .leftJoin(contacts, eq(contacts.id, applications.contactId))
     .where(and(eq(applications.userId, userId), eq(applications.id, id)));
-  if (!app) throw new Error("Candidature introuvable.");
+  if (!app) throw new Error(t("Candidature introuvable."));
 
   const when = step.kind === "no" ? null : parseWhen(step.when);
   if (step.kind !== "no" && step.when && !when) throw new Error("Date illisible.");

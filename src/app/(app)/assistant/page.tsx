@@ -1,3 +1,5 @@
+import { intlLocale } from "@/lib/i18n/core";
+import { getLocale, getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { AssistantForm } from "@/components/assistant/assistant-form";
 import { CopyButton } from "@/components/assistant/copy-button";
@@ -13,9 +15,10 @@ import { db, schema } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { deleteRunAction } from "./actions";
 
-const fmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
-
 export default async function AssistantPage() {
+  const t = await getT();
+  const dl = intlLocale(await getLocale());
+  const fmt = new Intl.DateTimeFormat(dl, { dateStyle: "short", timeStyle: "short" });
   const user = await requireUser();
   const [ai, companies, runs, resumes, [profile]] = await Promise.all([
     resolveAI(user.id),
@@ -28,36 +31,41 @@ export default async function AssistantPage() {
       .where(eq(schema.profiles.userId, user.id)),
   ]);
   const known = [
-    { ok: Boolean(profile?.headline), label: profile?.headline ? "Profil rempli" : "Profil vide" },
-    { ok: Boolean(profile?.background), label: profile?.background ? "Parcours détaillé" : "Parcours à compléter" },
+    { ok: Boolean(profile?.headline), label: profile?.headline ? t("Profil rempli") : t("Profil vide") },
+    {
+      ok: Boolean(profile?.background),
+      label: profile?.background ? t("Parcours détaillé") : t("Parcours à compléter"),
+    },
     { ok: resumes.length > 0, label: `${resumes.length} CV` },
-    { ok: Boolean(ai), label: ai ? `IA : ${ai.provider.name}` : "Aucune IA connectée" },
+    { ok: Boolean(ai), label: ai ? `IA : ${ai.provider.name}` : t("Aucune IA connectée") },
   ];
 
   return (
     <>
       <PageHeader
         eyebrow="Assistant"
-        title="Un document prêt pour chaque candidature"
-        description="Choisis ce que tu veux, donne l'entreprise ou l'offre, Robin rédige à partir de ton profil. Rien n'est envoyé."
+        title={t("Un document prêt pour chaque candidature")}
+        description={t(
+          "Choisis ce que tu veux, donne l'entreprise ou l'offre, Robin rédige à partir de ton profil. Rien n'est envoyé.",
+        )}
       />
       <div className="-mt-4 mb-8 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span>Ce que Robin utilise :</span>
+        <span>{t("Ce que Robin utilise :")}</span>
         {known.map((k) => (
           <span key={k.label} className="inline-flex items-center gap-1.5">
             <span className={k.ok ? "size-1.5 rounded-full bg-success" : "size-1.5 rounded-full bg-warning"} />
-            {k.label}
+            {t(k.label)}
           </span>
         ))}
         <Link href="/profile" className="underline-offset-4 hover:text-foreground hover:underline">
-          Modifier mon profil
+          {t("Modifier mon profil")}
         </Link>
       </div>
       <AssistantForm companies={companies.map((c) => c.name)} aiReady={Boolean(ai)} />
 
       {runs.length > 0 && (
         <section className="mt-12">
-          <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Historique</h2>
+          <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("Historique")}</h2>
           <ul className="divide-y divide-dotted divide-border rounded-2xl ring-1 ring-border/60 bg-surface">
             {runs.map((r) => {
               const task = r.action.replace("assistant.", "") as Task;
@@ -72,7 +80,11 @@ export default async function AssistantPage() {
                         {input.company && <span className="text-muted-foreground"> · {input.company}</span>}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {r.status === "error" ? <span className="text-danger">échec</span> : fmt.format(r.startedAt)}
+                        {r.status === "error" ? (
+                          <span className="text-danger">{t("échec")}</span>
+                        ) : (
+                          fmt.format(r.startedAt)
+                        )}
                       </span>
                     </summary>
                     <div className="border-t border-border px-4 py-3">
@@ -86,7 +98,7 @@ export default async function AssistantPage() {
                         <form action={deleteRunAction}>
                           <input type="hidden" name="id" value={r.id} />
                           <Button type="submit" size="sm" variant="ghost">
-                            Supprimer
+                            {t("Supprimer")}
                           </Button>
                         </form>
                       </div>

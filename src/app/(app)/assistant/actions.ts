@@ -1,5 +1,6 @@
 "use server";
 
+import { getT } from "@/lib/i18n/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { TASKS, type Task } from "@/lib/assistant/prompt";
@@ -18,16 +19,17 @@ const Schema = z.object({
 });
 
 export async function askAssistantAction(_prev: AssistantState, form: FormData): Promise<AssistantState> {
+  const t = await getT();
   const user = await requireUser();
   const parsed = Schema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { ok: false, message: "Demande invalide." };
+  if (!parsed.success) return { ok: false, message: t("Demande invalide.") };
   const v = parsed.data;
-  if (TASKS[v.task].needsOffer && !v.offer) return { ok: false, message: "Colle le texte de l'offre." };
+  if (TASKS[v.task].needsOffer && !v.offer) return { ok: false, message: t("Colle le texte de l'offre.") };
   if ((v.task === "email" || v.task === "linkedin") && !v.company)
-    return { ok: false, message: "Indique l'entreprise." };
-  if ((v.task === "ask" || v.task === "answer") && !v.question) return { ok: false, message: "Écris ta question." };
+    return { ok: false, message: t("Indique l'entreprise.") };
+  if ((v.task === "ask" || v.task === "answer") && !v.question) return { ok: false, message: t("Écris ta question.") };
   if (!v.offer && !v.question && !v.company)
-    return { ok: false, message: "Indique au moins une entreprise, une offre ou une question." };
+    return { ok: false, message: t("Indique au moins une entreprise, une offre ou une question.") };
   try {
     const res = await runAssistant(user.id, {
       ...v,
@@ -40,7 +42,7 @@ export async function askAssistantAction(_prev: AssistantState, form: FormData):
     return { ok: true, text: res.text, model: res.model };
   } catch (err) {
     console.error(err);
-    return { ok: false, message: err instanceof Error ? err.message : "Erreur inattendue." };
+    return { ok: false, message: err instanceof Error ? err.message : t("Erreur inattendue.") };
   }
 }
 

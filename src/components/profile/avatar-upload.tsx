@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Camera, Loader2 } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { saveAvatarAction } from "@/app/(app)/profile/actions";
@@ -7,6 +8,7 @@ import { Avatar } from "@/components/profile/avatar";
 
 /** Profile photo: picked, cropped to a square and shrunk in the browser, then stored. */
 export function AvatarUpload({ name, image }: { name: string; image: string | null }) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [src, setSrc] = useState(image);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +39,7 @@ export function AvatarUpload({ name, image }: { name: string; image: string | nu
         type="button"
         onClick={() => input.current?.click()}
         className="group relative rounded-full focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
-        aria-label="Changer la photo de profil"
+        aria-label={t("Changer la photo de profil")}
       >
         <Avatar name={name} image={src} className="size-20 text-2xl" />
         <span className="absolute inset-0 grid place-items-center rounded-full bg-foreground/45 text-background opacity-0 transition-opacity group-hover:opacity-100">
@@ -46,9 +48,9 @@ export function AvatarUpload({ name, image }: { name: string; image: string | nu
       </button>
       <div className="text-sm">
         <button type="button" onClick={() => input.current?.click()} className="font-medium hover:underline">
-          {src ? "Changer la photo" : "Ajouter une photo"}
+          {src ? t("Changer la photo") : t("Ajouter une photo")}
         </button>
-        <p className="text-xs text-muted-foreground">Recadrée en carré automatiquement.</p>
+        <p className="text-xs text-muted-foreground">{t("Recadrée en carré automatiquement.")}</p>
         {error && <p className="text-xs text-danger">{error}</p>}
       </div>
       <input

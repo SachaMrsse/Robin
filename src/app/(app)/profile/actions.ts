@@ -1,5 +1,6 @@
 "use server";
 
+import { getT } from "@/lib/i18n/server";
 import { SIGNATURE_FIELDS, searchSentence } from "@/lib/profile/search";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -47,6 +48,7 @@ const ProfileSchema = z.object({
 });
 
 export async function saveProfileAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const parsed = ProfileSchema.safeParse(Object.fromEntries(form));
   const signatureFields = form
@@ -55,7 +57,7 @@ export async function saveProfileAction(_prev: ActionResult, form: FormData): Pr
     .filter((f) => SIGNATURE_FIELDS.some((x) => x.id === f));
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
-    return { ok: false, message: `Champ invalide : ${String(field ?? "?")}. Vérifie les emails et les URL.` };
+    return { ok: false, message: t("Champ invalide : {0}. Vérifie les emails et les URL.", [String(field ?? "?")]) };
   }
   const v = parsed.data;
   const values = {
@@ -87,19 +89,20 @@ export async function saveProfileAction(_prev: ActionResult, form: FormData): Pr
     .values({ userId: user.id, ...values })
     .onConflictDoUpdate({ target: schema.profiles.userId, set: values });
   revalidatePath("/profile");
-  return { ok: true, message: "Profil enregistré." };
+  return { ok: true, message: t("Profil enregistré.") };
 }
 
 export async function uploadResumeAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choisis un fichier PDF." };
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: t("Choisis un fichier PDF.") };
   return attempt(async () => {
     const r = await addResume(user.id, file);
     revalidatePath("/profile");
     return r.extractedText
-      ? `CV ajouté. ${r.extractedText.length} caractères lus.`
-      : "CV ajouté, mais son texte n'a pas pu être lu (PDF scanné ?).";
+      ? t("CV ajouté. {0} caractères lus.", [r.extractedText.length])
+      : t("CV ajouté, mais son texte n'a pas pu être lu (PDF scanné ?).");
   });
 }
 
@@ -117,10 +120,11 @@ export async function deleteResumeAction(id: string) {
 
 /** Stores the profile photo (a small JPEG data URL made in the browser) on the account. */
 export async function saveAvatarAction(dataUrl: string): Promise<{ ok: boolean; message: string }> {
+  const t = await getT();
   const user = await requireUser();
   if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > 200_000)
-    return { ok: false, message: "Photo trop lourde ou dans un format inattendu." };
+    return { ok: false, message: t("Photo trop lourde ou dans un format inattendu.") };
   await db.update(schema.user).set({ image: dataUrl }).where(eq(schema.user.id, user.id));
   revalidatePath("/", "layout");
-  return { ok: true, message: "Photo enregistrée." };
+  return { ok: true, message: t("Photo enregistrée.") };
 }

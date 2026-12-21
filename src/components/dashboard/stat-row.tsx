@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { Card } from "@/components/ui/card";
 import type { DashboardStats } from "@/lib/stats/funnel";
 import { formatPercent } from "@/lib/utils";
@@ -64,38 +65,51 @@ function StatCard({
   );
 }
 
-export function StatRow({ stats }: { stats: DashboardStats }) {
+export async function StatRow({ stats }: { stats: DashboardStats }) {
+  const t = await getT();
   const ofSent = (n: number) => (stats.sent ? n / stats.sent : null);
   const secondary = [
-    { label: "En attente", value: stats.pending },
-    { label: "Spontanées", value: stats.spontaneous },
-    { label: "Opportunités repérées", value: stats.opportunities },
-    { label: "Taux de réponse", value: formatPercent(stats.responseRate) },
+    { label: t("En attente"), value: stats.pending },
+    { label: t("Spontanées"), value: stats.spontaneous },
+    { label: t("Opportunités repérées"), value: stats.opportunities },
+    { label: t("Taux de réponse"), value: formatPercent(stats.responseRate) },
   ];
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="Envoyées"
+          label={t("Envoyées")}
           value={stats.sent}
           share={stats.total ? stats.sent / stats.total : null}
-          of={`sur ${stats.total} candidature${stats.total > 1 ? "s" : ""}`}
+          of={t("sur {0} candidature{1}", [stats.total, stats.total > 1 ? "s" : ""])}
           tone="primary"
         />
         <StatCard
-          label="Entretiens"
+          label={t("Entretiens")}
           value={stats.interviews}
           share={ofSent(stats.interviews)}
-          of="des envoyées"
+          of={t("des envoyées")}
           tone="primary"
         />
-        <StatCard label="Offres" value={stats.offers} share={ofSent(stats.offers)} of="des envoyées" tone="success" />
-        <StatCard label="Refus" value={stats.rejected} share={ofSent(stats.rejected)} of="des envoyées" tone="danger" />
+        <StatCard
+          label={t("Offres")}
+          value={stats.offers}
+          share={ofSent(stats.offers)}
+          of={t("des envoyées")}
+          tone="success"
+        />
+        <StatCard
+          label={t("Refus")}
+          value={stats.rejected}
+          share={ofSent(stats.rejected)}
+          of={t("des envoyées")}
+          tone="danger"
+        />
       </div>
       <dl className="flex flex-wrap gap-x-8 gap-y-2 px-1 text-sm">
         {secondary.map((s) => (
           <div key={s.label} className="flex items-baseline gap-2">
-            <dt className="text-muted-foreground">{s.label}</dt>
+            <dt className="text-muted-foreground">{t(s.label)}</dt>
             <dd className="font-medium tabular-nums">{s.value}</dd>
           </div>
         ))}

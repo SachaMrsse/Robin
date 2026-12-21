@@ -1,3 +1,4 @@
+import { T } from "@/lib/i18n/client";
 import { Badge } from "@/components/ui/badge";
 
 // Never present a guessed address as verified.
@@ -12,5 +13,9 @@ const MAP: Record<string, { label: string; tone: "success" | "neutral" | "warnin
 
 export function EmailStatus({ status }: { status: string }) {
   const s = MAP[status] ?? MAP.unknown;
-  return <Badge tone={s.tone}>{s.label}</Badge>;
+  return (
+    <Badge tone={s.tone}>
+      <T>{s.label}</T>
+    </Badge>
+  );
 }

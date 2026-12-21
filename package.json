@@ -1,6 +1,15 @@
 {
   "name": "robin",
   "version": "0.1.0",
+  "description": "Self-hosted assistant for spontaneous job applications",
+  "author": "Sacha Mairesse (https://www.linkedin.com/in/sachamrsse)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SachaMrsse/Robin.git"
+  },
+  "homepage": "https://github.com/SachaMrsse/Robin#readme",
+  "bugs": "https://github.com/SachaMrsse/Robin/issues",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,6 +18,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:db": "ROBIN_DB_TESTS=1 vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:studio": "drizzle-kit studio",
@@ -33,7 +43,6 @@
     "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sanitize-html": "^2.18.2",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3",
     "unpdf": "^3.1.0",
@@ -46,7 +55,6 @@
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/sanitize-html": "^2.16.2",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
@@ -56,6 +64,5 @@
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@10.28.0",
-  "license": "MIT"
+  "packageManager": "pnpm@10.28.0"
 }

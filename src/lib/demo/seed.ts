@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import type { Locale } from "@/lib/i18n/core";
 import type { Status } from "@/lib/stats/funnel";
 
 // Demo data is flagged with is_demo = true everywhere, shown with a banner in
@@ -60,6 +61,29 @@ const TITLES = [
   "Alternance Data",
 ];
 
+// The same demo in English: data words only (names stay as they are).
+const EN: Record<string, string> = {
+  IA: "AI",
+  Robotique: "Robotics",
+  Santé: "Health",
+  Spatial: "Space",
+  Climat: "Climate",
+  Londres: "London",
+  "Pays-Bas": "Netherlands",
+  "Royaume-Uni": "United Kingdom",
+  Allemagne: "Germany",
+  Suisse: "Switzerland",
+  "Cofondatrice et CEO": "Co-founder & CEO",
+  "Responsable recrutement": "Recruiting Lead",
+  DRH: "HR Director",
+  "Stage Data Scientist": "Data Scientist Intern",
+  "Stage Data Analyst": "Data Analyst Intern",
+  "Stage ML Engineer": "ML Engineer Intern",
+  "Stage AI Engineer": "AI Engineer Intern",
+  "Alternance Data": "Data Apprentice",
+  Démo: "Demo",
+};
+
 const OPEN: Status[] = ["applied", "interview", "technical_interview", "final_interview"];
 
 // Small deterministic PRNG so the demo looks the same on every machine.
@@ -86,19 +110,19 @@ function demoPath(r: () => number): Status[] {
   return ["applied", "interview", "final_interview", "offer", "declined"];
 }
 
-export async function seedDemoData(userId: string) {
+export async function seedDemoData(userId: string, locale: Locale = "fr") {
   // One transaction: a failure leaves nothing behind, and a lock per user
   // serializes concurrent clicks instead of creating duplicates.
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"demo:" + userId}))`);
     await clearDemoData(userId, tx);
-    await insertDemo(userId, tx);
+    await insertDemo(userId, tx, locale === "en" ? (x: string) => EN[x] ?? x : (x: string) => x);
   });
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function insertDemo(userId: string, db: Tx) {
+async function insertDemo(userId: string, db: Tx, l: (fr: string) => string) {
   const r = rng(42);
   const companyRows = await db
     .insert(schema.companies)
@@ -108,9 +132,9 @@ async function insertDemo(userId: string, db: Tx) {
         name,
         domain,
         website: `https://${domain}`,
-        sector,
+        sector: l(sector),
         sizeRange,
-        location,
+        location: l(location),
         isDemo: true,
       })),
     )
@@ -127,10 +151,10 @@ async function insertDemo(userId: string, db: Tx) {
         website: `https://${domain}`,
         tier,
         priority,
-        country,
-        location: country,
+        country: l(country),
+        location: l(country),
         isFavorite: true,
-        source: "Démo",
+        source: l("Démo"),
         isDemo: true,
       })),
     )
@@ -143,10 +167,10 @@ async function insertDemo(userId: string, db: Tx) {
         userId,
         companyId: targets[i].id,
         fullName,
-        title,
+        title: title && l(title),
         email: emailStatus ? `${first}.${last.join("-")}@${domain}` : null,
         emailStatus: emailStatus ?? "unknown",
-        source: "Démo",
+        source: l("Démo"),
         isDemo: true,
       },
     ];
@@ -167,9 +191,9 @@ async function insertDemo(userId: string, db: Tx) {
         userId,
         companyId: targets[i].id,
         kind: "spontaneous",
-        title: "Candidature spontanée",
+        title: `Candidature spontanée, ${TARGETS[i][0]}`,
         status: path[path.length - 1],
-        source: "Démo",
+        source: l("Démo"),
         appliedAt: path.includes("applied") ? start : null,
         isDemo: true,
         createdAt: start,
@@ -202,9 +226,9 @@ async function insertDemo(userId: string, db: Tx) {
         userId,
         companyId: companyRows[Math.floor(r() * companyRows.length)].id,
         kind: r() < 0.35 ? "spontaneous" : "job",
-        title: TITLES[Math.floor(r() * TITLES.length)],
+        title: l(TITLES[Math.floor(r() * TITLES.length)]),
         status: path[path.length - 1],
-        source: "Démo",
+        source: l("Démo"),
         appliedAt: sent ? start : null,
         isDemo: true,
         createdAt: start,

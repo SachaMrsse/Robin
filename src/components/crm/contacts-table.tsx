@@ -1,5 +1,7 @@
 "use client";
 
+import type { Translate } from "@/lib/i18n/core";
+import { useT } from "@/lib/i18n/client";
 import { Loader2, Pencil, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,17 +40,18 @@ export interface ContactRow {
 }
 
 /** What a search on this person would look for, and what it may cost. */
-function searchHint(c: ContactRow) {
+function searchHint(c: ContactRow, t: Translate) {
   const wants: string[] = [];
-  if (!c.linkedinUrl) wants.push("son LinkedIn");
+  if (!c.linkedinUrl) wants.push(t("son LinkedIn"));
   if (!c.email || c.emailStatus === "invalid") {
-    if (!c.companyDomain) wants.push("le site de l'entreprise");
-    wants.push("son email");
+    if (!c.companyDomain) wants.push(t("le site de l'entreprise"));
+    wants.push(t("son email"));
   }
-  return wants.length ? `Trouver ${wants.join(", ")}` : "Déjà complet";
+  return wants.length ? t("Trouver {0}", [wants.join(", ")]) : t("Déjà complet");
 }
 
 function EditRow({ c, onDone }: { c: ContactRow; onDone: () => void }) {
+  const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -77,24 +80,29 @@ function EditRow({ c, onDone }: { c: ContactRow; onDone: () => void }) {
       }}
     >
       <div className="space-y-1">
-        <Label htmlFor={`n-${c.id}`}>Nom</Label>
+        <Label htmlFor={`n-${c.id}`}>{t("Nom")}</Label>
         <Input id={`n-${c.id}`} name="fullName" defaultValue={c.fullName} required />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`t-${c.id}`}>Poste</Label>
+        <Label htmlFor={`t-${c.id}`}>{t("Poste")}</Label>
         <Input id={`t-${c.id}`} name="title" defaultValue={c.title ?? ""} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`e-${c.id}`}>Email</Label>
+        <Label htmlFor={`e-${c.id}`}>{t("Email")}</Label>
         <Input id={`e-${c.id}`} name="email" type="email" defaultValue={c.email ?? ""} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`p-${c.id}`}>Téléphone</Label>
+        <Label htmlFor={`p-${c.id}`}>{t("Téléphone")}</Label>
         <div className="flex gap-2">
-          <Select name="phoneKind" defaultValue={c.phoneKind} aria-label="Type de numéro" className="w-32 shrink-0">
+          <Select
+            name="phoneKind"
+            defaultValue={c.phoneKind}
+            aria-label={t("Type de numéro")}
+            className="w-32 shrink-0"
+          >
             {PHONE_KINDS.map((k) => (
               <option key={k.id} value={k.id}>
-                {k.label}
+                {t(k.label)}
               </option>
             ))}
           </Select>
@@ -102,24 +110,24 @@ function EditRow({ c, onDone }: { c: ContactRow; onDone: () => void }) {
         </div>
       </div>
       <div className="space-y-1 lg:col-span-2">
-        <Label htmlFor={`l-${c.id}`}>LinkedIn</Label>
+        <Label htmlFor={`l-${c.id}`}>{t("LinkedIn")}</Label>
         <Input
           id={`l-${c.id}`}
           name="linkedinUrl"
           defaultValue={c.linkedinUrl ?? ""}
-          placeholder="https://www.linkedin.com/in/…"
+          placeholder={t("https://www.linkedin.com/in/…")}
         />
       </div>
       <div className="space-y-1 sm:col-span-2 lg:col-span-3">
-        <Label htmlFor={`o-${c.id}`}>Notes</Label>
+        <Label htmlFor={`o-${c.id}`}>{t("Notes")}</Label>
         <Textarea id={`o-${c.id}`} name="notes" defaultValue={c.notes ?? ""} rows={2} />
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-3">
         <Button type="submit" variant="ink" size="sm" disabled={pending}>
-          {pending ? "Enregistrement…" : "Enregistrer"}
+          {pending ? "Enregistrement…" : t("Enregistrer")}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-          Annuler
+          {t("Annuler")}
         </Button>
         <Button
           type="button"
@@ -128,7 +136,7 @@ function EditRow({ c, onDone }: { c: ContactRow; onDone: () => void }) {
           className="ml-auto text-danger"
           disabled={pending}
           onClick={() => {
-            if (!confirm(`Supprimer ${c.fullName} ?`)) return;
+            if (!confirm(t("Supprimer {0} ?", [c.fullName]))) return;
             start(async () => {
               await deleteContactRowAction(c.id);
               onDone();
@@ -136,7 +144,7 @@ function EditRow({ c, onDone }: { c: ContactRow; onDone: () => void }) {
             });
           }}
         >
-          <Trash2 className="size-3.5" /> Supprimer
+          <Trash2 className="size-3.5" /> {t("Supprimer")}
         </Button>
         {error && <p className="w-full text-sm text-danger">{error}</p>}
       </div>
@@ -175,6 +183,7 @@ const CHIPS: { key: string; label: string; test: (c: ContactRow) => boolean }[] 
 ];
 
 export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
+  const t = useT();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [chip, setChip] = useState("all");
@@ -235,11 +244,11 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
 
   return (
     <>
-      <div className="mb-3 inline-flex rounded-full bg-muted/70 p-1 text-sm" role="group" aria-label="Affichage">
+      <div className="mb-3 inline-flex rounded-full bg-muted/70 p-1 text-sm" role="group" aria-label={t("Affichage")}>
         {(
           [
-            ["list", "Liste"],
-            ["company", "Par entreprise"],
+            ["list", t("Liste")],
+            ["company", t("Par entreprise")],
           ] as const
         ).map(([k, label]) => (
           <button
@@ -259,19 +268,19 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
       <FilterBar
         query={query}
         onQuery={setQuery}
-        placeholder="Nom, poste, email, entreprise"
+        placeholder={t("Nom, poste, email, entreprise")}
         chips={CHIPS.map((c) => ({ key: c.key, label: c.label, count: base.filter(c.test).length }))}
         active={chip}
         onChip={setChip}
         selects={[
-          { label: "Tous les postes", value: kind, options: KINDS, onChange: setKind },
+          { label: t("Tous les postes"), value: kind, options: KINDS, onChange: setKind },
           ...(countries.length > 1
-            ? [{ label: "Tous les pays", value: country, options: countries, onChange: setCountry }]
+            ? [{ label: t("Tous les pays"), value: country, options: countries, onChange: setCountry }]
             : []),
           ...(sectors.length > 1
-            ? [{ label: "Tous les secteurs", value: sector, options: sectors, onChange: setSector }]
+            ? [{ label: t("Tous les secteurs"), value: sector, options: sectors, onChange: setSector }]
             : []),
-          { label: "Toutes les entreprises", value: company, options: companies, onChange: setCompany },
+          { label: t("Toutes les entreprises"), value: company, options: companies, onChange: setCompany },
         ]}
         shown={rows.length}
         total={all.length}
@@ -287,8 +296,10 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
       {view === "list" && incomplete.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
           <p className="text-muted-foreground">
-            Les plus complets en haut. {incomplete.length} personne{incomplete.length > 1 ? "s" : ""} à compléter
-            (LinkedIn ou email).
+            {t("Les plus complets en haut. {0} personne{1} à compléter (LinkedIn ou email).", [
+              incomplete.length,
+              incomplete.length > 1 ? "s" : "",
+            ])}
           </p>
           <Button
             type="button"
@@ -297,14 +308,14 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
             disabled={bulk.running}
             onClick={() => setPicked(new Set(incomplete.slice(0, 100).map((c) => c.id)))}
           >
-            <Search className="size-3.5" /> Lancer la recherche
-            {incomplete.length > 100 ? " (100 premiers)" : ` (${incomplete.length})`}
+            <Search className="size-3.5" />{" "}
+            {t("Lancer la recherche{0}", [incomplete.length > 100 ? " (100 premiers)" : ` (${incomplete.length})`])}
           </Button>
         </div>
       )}
       {rows.length === 0 ? (
         <p className="rounded-2xl bg-surface px-4 py-10 text-center text-sm text-muted-foreground ring-1 ring-border/60">
-          Personne ne correspond à ces filtres.
+          {t("Personne ne correspond à ces filtres.")}
         </p>
       ) : view === "company" ? (
         <ByCompany rows={rows} />
@@ -316,14 +327,14 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
                 <th className="w-10 px-3 py-2.5">
                   <input
                     type="checkbox"
-                    aria-label="Sélectionner les incomplets"
-                    title="Sélectionner les personnes à compléter"
+                    aria-label={t("Sélectionner les incomplets")}
+                    title={t("Sélectionner les personnes à compléter")}
                     checked={allPicked}
                     onChange={() => setPicked(allPicked ? new Set() : new Set(incomplete.map((c) => c.id)))}
                     className="size-4 accent-foreground"
                   />
                 </th>
-                {["Nom", "Entreprise", "LinkedIn", "Email", "Téléphone", ""].map((h, i) => (
+                {["Nom", t("Entreprise"), "LinkedIn", "Email", t("Téléphone"), ""].map((h, i) => (
                   <th key={i} className={TH}>
                     {h}
                   </th>
@@ -347,7 +358,7 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
                       <td className="px-3 py-2.5">
                         <input
                           type="checkbox"
-                          aria-label={`Sélectionner ${c.fullName}`}
+                          aria-label={t("Sélectionner {0}", [c.fullName])}
                           checked={picked.has(c.id)}
                           disabled={Boolean(complete)}
                           onChange={() => togglePick(c.id)}
@@ -357,9 +368,9 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
                       <td className="max-w-64 px-3 py-2.5">
                         <p className="flex items-center gap-1.5 font-medium">
                           <span className="truncate">{c.fullName}</span>
-                          {c.isDemo && <span className="text-xs font-normal text-warning">démo</span>}
+                          {c.isDemo && <span className="text-xs font-normal text-warning">{t("démo")}</span>}
                         </p>
-                        {c.title && <p className="truncate text-xs text-muted-foreground">{c.title}</p>}
+                        {c.title && <p className="truncate text-xs text-muted-foreground">{t(c.title)}</p>}
                         {note && (
                           <p className={cn("mt-1 text-xs", note.ok ? "text-success" : "text-muted-foreground")}>
                             {note.text}
@@ -383,10 +394,10 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 rounded-full bg-[#0a66c2]/10 px-2.5 py-1 text-xs font-medium text-[#0a66c2] hover:bg-[#0a66c2]/20"
                           >
-                            <LinkedInIcon className="size-3.5" /> Profil
+                            <LinkedInIcon className="size-3.5" /> {t("Profil")}
                           </a>
                         ) : (
-                          <span className="text-xs text-muted-foreground/70">À trouver</span>
+                          <span className="text-xs text-muted-foreground/70">{t("À trouver")}</span>
                         )}
                       </td>
                       <td className="max-w-64 px-3 py-2.5">
@@ -415,8 +426,8 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
                         <div className="flex justify-end gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                           <button
                             type="button"
-                            title={searchHint(c)}
-                            aria-label={`Compléter ${c.fullName}`}
+                            title={searchHint(c, t)}
+                            aria-label={t("Compléter {0}", [c.fullName])}
                             disabled={Boolean(complete) || searching !== null}
                             onClick={() => search(c)}
                             className={ICON_BTN}
@@ -429,8 +440,8 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
                           </button>
                           <button
                             type="button"
-                            title="Modifier"
-                            aria-label={`Modifier ${c.fullName}`}
+                            title={t("Modifier")}
+                            aria-label={t("Modifier {0}", [c.fullName])}
                             onClick={() => setEditing(editing === c.id ? null : c.id)}
                             aria-expanded={editing === c.id}
                             className={ICON_BTN}
@@ -456,8 +467,10 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
       )}
       <BulkBar
         picked={[...picked]}
-        noun={["personne sélectionnée", "personnes sélectionnées"]}
-        hint="LinkedIn par Exa, puis l'email : format de l'entreprise (gratuit), Hunter seulement pour les entreprises Cœur."
+        noun={[t("personne sélectionnée"), t("personnes sélectionnées")]}
+        hint={t(
+          "LinkedIn par Exa, puis l'email : format de l'entreprise (gratuit), Hunter seulement pour les entreprises Cœur.",
+        )}
         bulk={bulk}
         onClear={() => setPicked(new Set())}
       />
@@ -467,10 +480,11 @@ export function ContactsTable({ rows: all }: { rows: ContactRow[] }) {
 
 /** Contacts grouped by company: one card per company, its people inside. */
 function ByCompany({ rows }: { rows: ContactRow[] }) {
+  const t = useT();
   const groups = new Map<string, { id: string | null; name: string; people: ContactRow[] }>();
   for (const c of rows) {
     const key = c.companyId ?? "none";
-    const g = groups.get(key) ?? { id: c.companyId, name: c.company ?? "Sans entreprise", people: [] };
+    const g = groups.get(key) ?? { id: c.companyId, name: c.company ?? t("Sans entreprise"), people: [] };
     g.people.push(c);
     groups.set(key, g);
   }
@@ -492,7 +506,12 @@ function ByCompany({ rows }: { rows: ContactRow[] }) {
                 <span className="truncate font-medium text-muted-foreground">{g.name}</span>
               )}
               <span className="shrink-0 text-xs text-muted-foreground">
-                {g.people.length} personne{g.people.length > 1 ? "s" : ""} · {withMail} email{withMail > 1 ? "s" : ""}
+                {t("{0} personne{1} · {2} email{3}", [
+                  g.people.length,
+                  g.people.length > 1 ? "s" : "",
+                  withMail,
+                  withMail > 1 ? "s" : "",
+                ])}
               </span>
             </header>
             <ul className="space-y-2.5">
@@ -500,7 +519,7 @@ function ByCompany({ rows }: { rows: ContactRow[] }) {
                 <li key={c.id} className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm">{c.fullName}</p>
-                    {c.title && <p className="truncate text-xs text-muted-foreground">{c.title}</p>}
+                    {c.title && <p className="truncate text-xs text-muted-foreground">{t(c.title)}</p>}
                     {c.email && <p className="truncate text-xs text-muted-foreground">{c.email}</p>}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -510,7 +529,7 @@ function ByCompany({ rows }: { rows: ContactRow[] }) {
                         href={c.linkedinUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={`LinkedIn de ${c.fullName}`}
+                        aria-label={t("LinkedIn de {0}", [c.fullName])}
                         className="text-[#0a66c2] hover:opacity-75"
                       >
                         <LinkedInIcon className="size-4" />

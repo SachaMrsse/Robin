@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -18,17 +19,24 @@ export const auth = betterAuth({
       verification: schema.verification,
     },
   }),
+  // Passwords are never stored: only a salted scrypt hash, which cannot be turned back into the password.
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 10,
+  },
+  // A personal tool on your own machine: stay signed in for 30 days, renewed on each day of use.
+  session: {
+    expiresIn: 60 * 60 * 24 * 30,
+    updateAge: 60 * 60 * 24,
   },
   databaseHooks: {
     user: {
       create: {
         // Self-hosted default: only the first account (the owner) can sign up.
         before: async () => {
+          const t = await getT();
           if (!(await signupOpen())) {
-            throw new APIError("FORBIDDEN", { message: "Les inscriptions sont fermées sur cette instance." });
+            throw new APIError("FORBIDDEN", { message: t("Les inscriptions sont fermées sur cette instance.") });
           }
         },
       },

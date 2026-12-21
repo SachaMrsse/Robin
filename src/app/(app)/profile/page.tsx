@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
 import { guessSearchParts } from "@/lib/profile/search";
 import { eq } from "drizzle-orm";
@@ -14,6 +15,7 @@ import { ProfileScoreCard } from "@/components/profile/profile-score-card";
 import { profileChecks, profileScore } from "@/lib/data/profile-score";
 
 export default async function ProfilePage() {
+  const t = await getT();
   const user = await requireUser();
   const [[p], resumes] = await Promise.all([
     db.select().from(schema.profiles).where(eq(schema.profiles.userId, user.id)).limit(1),
@@ -46,9 +48,11 @@ export default async function ProfilePage() {
   return (
     <>
       <PageHeader
-        eyebrow="Compte · Profil"
-        title={user.name || "Profil"}
-        description="La base que Robin utilise pour chercher et écrire à ta place. Rien n'est inventé au-delà de ce que tu mets ici et dans ton CV."
+        eyebrow={t("Compte · Profil")}
+        title={user.name || t("Profil")}
+        description={t(
+          "La base que Robin utilise pour chercher et écrire à ta place. Rien n'est inventé au-delà de ce que tu mets ici et dans ton CV.",
+        )}
       />
       <div className="mb-8">
         <AvatarUpload name={user.name || user.email} image={user.image ?? null} />
@@ -57,9 +61,9 @@ export default async function ProfilePage() {
       {profileScore(checks) < 100 && <ProfileScoreCard score={profileScore(checks)} checks={checks} />}
       <section id="cv" className="mb-2 scroll-mt-6 grid max-w-4xl gap-x-10 gap-y-4 py-2 md:grid-cols-[200px_1fr]">
         <div>
-          <h2 className="text-sm font-medium">CV</h2>
+          <h2 className="text-sm font-medium">{t("CV")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            PDF, 5 Mo max. Stocké sur ton serveur, jamais modifié. Le CV par défaut est joint aux brouillons.
+            {t("PDF, 5 Mo max. Stocké sur ton serveur, jamais modifié. Le CV par défaut est joint aux brouillons.")}
           </p>
         </div>
         <div className="space-y-3">
@@ -75,11 +79,11 @@ export default async function ProfilePage() {
           />
           <ActionForm
             action={uploadResumeAction}
-            submit="Ajouter le CV"
-            pendingLabel="Lecture du PDF…"
+            submit={t("Ajouter le CV")}
+            pendingLabel={t("Lecture du PDF…")}
             className="flex flex-wrap items-center justify-between gap-3 space-y-0"
           >
-            <FileInput name="file" accept="application/pdf" label="Choisir un PDF" required />
+            <FileInput name="file" accept="application/pdf" label={t("Choisir un PDF")} required />
           </ActionForm>
         </div>
       </section>

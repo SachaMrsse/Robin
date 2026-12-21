@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import ExcelJS from "exceljs";
@@ -26,6 +27,7 @@ function addSheet(
 }
 
 async function applicationRows(userId: string) {
+  const t = await getT();
   const rows = await db
     .select({
       kind: applications.kind,
@@ -48,7 +50,7 @@ async function applicationRows(userId: string) {
     .orderBy(desc(applications.createdAt));
   return rows.map((r) => ({
     ...r,
-    kind: r.kind === "job" ? "Offre" : "Spontanée",
+    kind: r.kind === "job" ? t("Offre") : t("Spontanée"),
     status: STATUS_LABELS[r.status],
     appliedAt: day(r.appliedAt),
     createdAt: day(r.createdAt),
@@ -57,23 +59,24 @@ async function applicationRows(userId: string) {
 
 /** Builds an .xlsx export. Column names match what the importer recognizes, so files round-trip. */
 export async function buildExport(userId: string, type: ExportType): Promise<Buffer> {
+  const t = await getT();
   const wb = new ExcelJS.Workbook();
   wb.creator = "Robin";
   if (type === "applications" || type === "all") {
     addSheet(
       wb,
-      "Candidatures",
+      t("Candidatures"),
       [
-        { header: "Entreprise", key: "company", width: 26 },
-        { header: "Poste", key: "title", width: 36 },
+        { header: t("Entreprise"), key: "company", width: 26 },
+        { header: t("Poste"), key: "title", width: 36 },
         { header: "Type", key: "kind", width: 11 },
         { header: "Statut", key: "status", width: 18 },
         { header: "Date d'envoi", key: "appliedAt", width: 13 },
-        { header: "Créée le", key: "createdAt", width: 12 },
+        { header: t("Créée le"), key: "createdAt", width: 12 },
         { header: "Lien", key: "sourceUrl", width: 40 },
         { header: "Source", key: "source", width: 14 },
-        { header: "Contact", key: "contact", width: 22 },
-        { header: "Email contact", key: "contactEmail", width: 28 },
+        { header: t("Contact"), key: "contact", width: 22 },
+        { header: t("Email contact"), key: "contactEmail", width: 28 },
         { header: "Site / domaine", key: "domain", width: 22 },
         { header: "Notes", key: "notes", width: 50 },
       ],
@@ -84,11 +87,11 @@ export async function buildExport(userId: string, type: ExportType): Promise<Buf
     const rows = (await listContacts(userId, undefined, 100_000)).filter((c) => !c.isDemo);
     addSheet(
       wb,
-      "Personnes",
+      t("Personnes"),
       [
         { header: "Nom complet", key: "fullName", width: 24 },
-        { header: "Poste", key: "title", width: 28 },
-        { header: "Entreprise", key: "company", width: 24 },
+        { header: t("Poste"), key: "title", width: 28 },
+        { header: t("Entreprise"), key: "company", width: 24 },
         { header: "Email", key: "email", width: 30 },
         { header: "Statut email", key: "emailStatus", width: 13 },
         { header: "Confiance", key: "confidence", width: 10 },
@@ -102,18 +105,18 @@ export async function buildExport(userId: string, type: ExportType): Promise<Buf
     const rows = (await listCompanies(userId, undefined, false, 100_000)).filter((c) => !c.isDemo);
     addSheet(
       wb,
-      "Entreprises",
+      t("Entreprises"),
       [
-        { header: "Entreprise", key: "name", width: 26 },
+        { header: t("Entreprise"), key: "name", width: 26 },
         { header: "Site / domaine", key: "domain", width: 24 },
-        { header: "Secteur", key: "sector", width: 20 },
+        { header: t("Secteur"), key: "sector", width: 20 },
         { header: "Lieu", key: "location", width: 18 },
         { header: "Suivie", key: "followed", width: 8 },
-        { header: "Contacts", key: "contacts", width: 9 },
-        { header: "Candidatures", key: "applications", width: 12 },
+        { header: t("Contacts"), key: "contacts", width: 9 },
+        { header: t("Candidatures"), key: "applications", width: 12 },
         { header: "Source", key: "source", width: 14 },
       ],
-      rows.map((r) => ({ ...r, followed: r.isFavorite ? "Oui" : "" })),
+      rows.map((r) => ({ ...r, followed: r.isFavorite ? t("Oui") : "" })),
     );
   }
   return Buffer.from(await wb.xlsx.writeBuffer());

@@ -1,7 +1,8 @@
 "use server";
 
+import { getT } from "@/lib/i18n/server";
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/lib/db";
 import { pickPlace } from "@/lib/geo/places";
@@ -22,6 +23,10 @@ import { detectAppColumns, toAppRows } from "@/lib/import/applications";
 import { isTrackingTable, parseSpreadsheet } from "@/lib/import/parse";
 import { findOffers, type FinderResult } from "@/lib/outreach/job-finder";
 import { STATUS_ORDER } from "@/lib/stats/labels";
+import { ask } from "@/lib/ai/improve";
+import { resolveAI } from "@/lib/ai/resolve";
+import { getTrackedMail, isGmailId } from "@/lib/email/gmail-inbox";
+import { judgePrompt, mailText, parseJudgement, type ReplyJudgement } from "@/lib/outreach/reply-judge";
 import type { Status } from "@/lib/stats/funnel";
 
 const statusSchema = z.enum(STATUS_ORDER as [Status, ...Status[]]);
@@ -41,6 +46,7 @@ export type StepResult = { ok: boolean; message: string; ics?: string } | null;
 
 /** "They answered: come back in December" / "Call on the 12th" / "No". Mirrored in the calendar. */
 export async function recordNextStepAction(_prev: StepResult, form: FormData): Promise<StepResult> {
+  const t = await getT();
   const user = await requireUser();
   const parsed = StepSchema.safeParse({
     id: form.get("id"),
@@ -48,7 +54,7 @@ export async function recordNextStepAction(_prev: StepResult, form: FormData): P
     when: form.get("when") ?? "",
     note: form.get("note") ?? "",
   });
-  if (!parsed.success) return { ok: false, message: "Choisis une réponse." };
+  if (!parsed.success) return { ok: false, message: t("Choisis une réponse.") };
   const { id, kind, note } = parsed.data;
   // A date alone ("2026-12-01") or a date and a time ("2026-12-01" + "14:30").
   const time = String(form.get("time") ?? "").trim();
@@ -56,18 +62,18 @@ export async function recordNextStepAction(_prev: StepResult, form: FormData): P
   try {
     const sync = await recordNextStep(user.id, id, { kind, when, note });
     refresh();
-    if (kind === "no") return { ok: true, message: "Noté. On passe à la suite." };
-    if (!when) return { ok: true, message: "Réponse notée (sans date)." };
-    if (sync.where === "mac") return { ok: true, message: "Noté et ajouté à ton Calendrier." };
+    if (kind === "no") return { ok: true, message: t("Noté. On passe à la suite.") };
+    if (!when) return { ok: true, message: t("Réponse notée (sans date).") };
+    if (sync.where === "mac") return { ok: true, message: t("Noté et ajouté à ton Calendrier.") };
     return {
       ok: true,
       message: sync.error
-        ? `Noté. ${sync.error} Ouvre le fichier .ics à la place.`
-        : "Noté. Ajoute-le à ton calendrier :",
+        ? t("Noté. {0} Ouvre le fichier .ics à la place.", [sync.error])
+        : t("Noté. Ajoute-le à ton calendrier :"),
       ics: `/api/calendar/${id}`,
     };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Erreur." };
+    return { ok: false, message: err instanceof Error ? err.message : t("Erreur.") };
   }
 }
 
@@ -108,6 +114,7 @@ const NewSchema = z.object({
 });
 
 export async function createApplicationAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const parsed = NewSchema.safeParse({
     title: form.get("title") ?? "",
@@ -119,13 +126,13 @@ export async function createApplicationAction(_prev: ActionResult, form: FormDat
     notes: form.get("notes") ?? "",
     kind: form.get("kind") ?? "job",
   });
-  if (!parsed.success) return { ok: false, message: "Intitulé requis, lien valide (https://…)." };
+  if (!parsed.success) return { ok: false, message: t("Intitulé requis, lien valide (https://…).") };
   return attempt(async () => {
     const app = await createApplication(user.id, parsed.data);
     refresh();
     return app.mergedInto
-      ? "Ajoutée à la carte de cette entreprise : une seule carte par entreprise, l'offre est listée dans ses notes."
-      : "Candidature ajoutée.";
+      ? t("Ajoutée à la carte de cette entreprise : une seule carte par entreprise, l'offre est listée dans ses notes.")
+      : t("Candidature ajoutée.");
   });
 }
 
@@ -144,9 +151,10 @@ const DetailsSchema = z.object({
 });
 
 export async function saveApplicationDetailsAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const parsed = DetailsSchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { ok: false, message: "Vérifie le lien (https://…), les montants et la date." };
+  if (!parsed.success) return { ok: false, message: t("Vérifie le lien (https://…), les montants et la date.") };
   const d = parsed.data;
   await updateApplicationDetails(user.id, d.id, {
     notes: d.notes.trim() || null,
@@ -156,12 +164,13 @@ export async function saveApplicationDetailsAction(_prev: ActionResult, form: Fo
     deadline: d.deadline || null,
   });
   refresh();
-  return { ok: true, message: "Enregistré." };
+  return { ok: true, message: t("Enregistré.") };
 }
 
 export type OfferFinderState = { ok: boolean; message: string; result?: FinderResult } | null;
 
 export async function findOffersAction(_prev: OfferFinderState, form: FormData): Promise<OfferFinderState> {
+  const t = await getT();
   const user = await requireUser();
   const query = String(form.get("query") ?? "")
     .trim()
@@ -175,24 +184,28 @@ export async function findOffersAction(_prev: OfferFinderState, form: FormData):
   const role = String(form.get("role") ?? "");
   const place = placeValue ? pickPlace(p?.places ?? [], placeValue) : null;
   if ((placeValue && !place) || (role && !p?.roles.includes(role)))
-    return { ok: false, message: "Ce lieu ou ce poste n'est pas dans ton profil." };
+    return { ok: false, message: t("Ce lieu ou ce poste n'est pas dans ton profil.") };
   try {
     const result = await findOffers(user.id, { query, place: place?.en, role: role || undefined });
     refresh();
     if (result.found === 0)
       return {
         ok: true,
-        message: "Aucune nouvelle offre cette fois. Essaie un autre pays ou tes propres mots.",
+        message: t("Aucune nouvelle offre cette fois. Essaie un autre pays ou tes propres mots."),
         result,
       };
     const parts = [
-      `${result.added} offre${result.added > 1 ? "s" : ""} ajoutée${result.added > 1 ? "s" : ""} dans Intéressant`,
-      result.joined && `${result.joined} rangée${result.joined > 1 ? "s" : ""} dans une carte existante`,
-      result.skipped && `${result.skipped} écartée${result.skipped > 1 ? "s" : ""} (pas assez pertinentes)`,
+      t("{0} offre{1} ajoutée{2} dans Intéressant", [
+        result.added,
+        result.added > 1 ? "s" : "",
+        result.added > 1 ? "s" : "",
+      ]),
+      result.joined && t("{0} rangée{1} dans une carte existante", [result.joined, result.joined > 1 ? "s" : ""]),
+      result.skipped && t("{0} écartée{1} (pas assez pertinentes)", [result.skipped, result.skipped > 1 ? "s" : ""]),
     ].filter(Boolean);
     return { ok: true, message: `${parts.join(", ")}.`, result };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "La recherche n'a pas abouti." };
+    return { ok: false, message: err instanceof Error ? err.message : t("La recherche n'a pas abouti.") };
   }
 }
 
@@ -203,19 +216,54 @@ export async function dismissOfferAction(id: string) {
 }
 
 export async function importApplicationsAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   return attempt(async () => {
     const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0) throw new Error("Choisis un fichier .xlsx ou .csv.");
+    if (!(file instanceof File) || file.size === 0) throw new Error(t("Choisis un fichier .xlsx ou .csv."));
     // A workbook may hold target lists too: take the tab that tracks applications.
     const sheet = await parseSpreadsheet(file, { prefer: isTrackingTable });
     const cols = detectAppColumns(sheet.headers);
     if (cols.company === undefined)
-      throw new Error("Colonne « Entreprise » introuvable. Vérifie la première ligne du fichier.");
+      throw new Error(t("Colonne « Entreprise » introuvable. Vérifie la première ligne du fichier."));
     const rows = toAppRows(sheet.rows, cols);
-    if (rows.length === 0) throw new Error("Aucune ligne avec une entreprise et un poste.");
+    if (rows.length === 0) throw new Error(t("Aucune ligne avec une entreprise et un poste."));
     const { created, duplicates } = await importApplications(user.id, rows);
     refresh();
-    return `${created} candidature${created > 1 ? "s" : ""} importée${created > 1 ? "s" : ""}${duplicates ? `, ${duplicates} déjà présente${duplicates > 1 ? "s" : ""}` : ""}.`;
+    return t("{0} candidature{1} importée{2}{3}.", [
+      created,
+      created > 1 ? "s" : "",
+      created > 1 ? "s" : "",
+      duplicates ? t(", {0} déjà présente{1}", [duplicates, duplicates > 1 ? "s" : ""]) : "",
+    ]);
   });
+}
+
+/**
+ * "Read the reply": the AI reads the company's mail and proposes Reply, Call or No with the date,
+ * to prefill the "They replied" dialog. Nothing is recorded until the user confirms there.
+ */
+export async function readReplyAction(
+  applicationId: string,
+  mailId: string,
+): Promise<{ ok: true; judgement: ReplyJudgement } | { ok: false; message: string }> {
+  const t = await getT();
+  const user = await requireUser();
+  const id = z.uuid().safeParse(applicationId);
+  if (!id.success || !isGmailId(mailId)) return { ok: false, message: t("Mail introuvable.") };
+  const [app] = await db
+    .select({ id: schema.applications.id })
+    .from(schema.applications)
+    .where(and(eq(schema.applications.userId, user.id), eq(schema.applications.id, id.data)));
+  if (!app) return { ok: false, message: t("Candidature introuvable.") };
+  if (!(await resolveAI(user.id))) return { ok: false, message: t("Connecte une IA dans Key & Connect.") };
+  try {
+    const mail = await getTrackedMail(user.id, mailId);
+    if (!mail) return { ok: false, message: t("Mail introuvable.") };
+    const today = new Date().toISOString().slice(0, 10);
+    const raw = await ask(user.id, judgePrompt(today), `Subject: ${mail.subject}\n\n${mailText(mail.body)}`, 400);
+    return { ok: true, judgement: parseJudgement(raw) };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : t("Lecture impossible.") };
+  }
 }

@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { Plus } from "lucide-react";
 import { CompaniesTable } from "@/components/companies/companies-table";
 import { PanelToolbar } from "@/components/ui/panel-toolbar";
@@ -16,6 +17,7 @@ export default async function CompaniesPage({
 }: {
   searchParams: Promise<{ q?: string; view?: string }>;
 }) {
+  const t = await getT();
   const user = await requireUser();
   const { q, view } = await searchParams;
   const all = view === "all";
@@ -23,9 +25,11 @@ export default async function CompaniesPage({
   return (
     <>
       <PageHeader
-        eyebrow="Contacts · Entreprises"
-        title="Tes entreprises"
-        description="Toutes tes entreprises. Filtre en un clic, Enrichir trouve leur site, ce qu'elles font et les bonnes personnes."
+        eyebrow={t("Contacts · Entreprises")}
+        title={t("Tes entreprises")}
+        description={t(
+          "Toutes tes entreprises. Filtre en un clic, Enrichir trouve leur site, ce qu'elles font et les bonnes personnes.",
+        )}
       />
       <ContactsTabs active="companies" />
       <PanelToolbar
@@ -37,15 +41,15 @@ export default async function CompaniesPage({
         panels={[
           {
             id: "add",
-            label: "Ajouter une entreprise",
+            label: t("Ajouter une entreprise"),
             icon: <Plus className="size-4" />,
             primary: true,
-            hint: "Elle est suivie tout de suite et apparaît dans Prospection.",
+            hint: t("Elle est suivie tout de suite et apparaît dans Prospection."),
             content: (
-              <ActionForm action={addCompanyAction} submit="Ajouter et suivre" pendingLabel="Ajout…">
+              <ActionForm action={addCompanyAction} submit={t("Ajouter et suivre")} pendingLabel={t("Ajout…")}>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Input name="name" placeholder="Nom" aria-label="Nom" required />
-                  <Input name="website" placeholder="Site web (ex. mistral.ai)" aria-label="Site web" />
+                  <Input name="name" placeholder={t("Nom")} aria-label={t("Nom")} required />
+                  <Input name="website" placeholder={t("Site web (ex. mistral.ai)")} aria-label={t("Site web")} />
                 </div>
               </ActionForm>
             ),
@@ -53,9 +57,11 @@ export default async function CompaniesPage({
         ]}
       />
       {companies.length === 0 ? (
-        <EmptyState title={q ? "Aucune entreprise ne correspond." : "Aucune entreprise pour l'instant"}>
+        <EmptyState title={q ? t("Aucune entreprise ne correspond.") : t("Aucune entreprise pour l'instant")}>
           {!q &&
-            "Ajoute-en une avec le bouton ci-dessus, découvre-en dans Prospection, ou clique sur l'étoile d'une entreprise pour la suivre."}
+            t(
+              "Ajoute-en une avec le bouton ci-dessus, découvre-en dans Prospection, ou clique sur l'étoile d'une entreprise pour la suivre.",
+            )}
         </EmptyState>
       ) : (
         <CompaniesTable rows={companies} initial={all || q ? "all" : "followed"} />

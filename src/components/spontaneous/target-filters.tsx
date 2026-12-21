@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Search, X } from "lucide-react";
 import { PixelRobin } from "@/components/brand/pixel-robin";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -37,6 +38,7 @@ export function TargetFilters({
   /** On a tour page the stage is set by the tour, so its select is hidden. */
   fixedStage?: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -60,7 +62,7 @@ export function TargetFilters({
       <option value="">{label}</option>
       {items.map((i) => (
         <option key={i.value} value={i.value}>
-          {i.label}
+          {t(i.label)}
         </option>
       ))}
     </Select>
@@ -81,8 +83,8 @@ export function TargetFilters({
             key={params.get("q") ?? ""}
             name="q"
             defaultValue={params.get("q") ?? ""}
-            placeholder="Entreprise, nom, email…"
-            aria-label="Rechercher dans la liste"
+            placeholder={t("Entreprise, nom, email…")}
+            aria-label={t("Rechercher dans la liste")}
             className="h-9 w-full rounded-full bg-muted/70 pr-3 pl-8.5 text-sm placeholder:text-muted-foreground/70 focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
           />
         </form>
@@ -96,16 +98,16 @@ export function TargetFilters({
               ? "bg-foreground text-background"
               : "bg-muted/70 text-muted-foreground hover:text-foreground",
           )}
-          title="Les entreprises Cœur ont droit à Hunter (crédits limités)"
+          title={t("Les entreprises Cœur ont droit à Hunter (crédits limités)")}
         >
-          <PixelRobin className="h-3.5 w-auto" breast="var(--dot-robin)" /> Cœur
+          <PixelRobin className="h-3.5 w-auto" breast="var(--dot-robin)" /> {t("Cœur")}
         </button>
-        {!fixedStage && <div className="w-44">{select("show", "Étape", STAGES)}</div>}
+        {!fixedStage && <div className="w-44">{select("show", t("Étape"), STAGES)}</div>}
         {options.sectors.length > 1 && (
           <div className="w-40">
             {select(
               "sector",
-              "Secteur",
+              t("Secteur"),
               options.sectors.map((s) => ({ value: s, label: s })),
             )}
           </div>
@@ -113,16 +115,16 @@ export function TargetFilters({
         <div className="w-44">
           {select(
             "tier",
-            "Catégorie",
-            options.tiers.map((t) => ({ value: t.id, label: t.label })),
+            t("Catégorie"),
+            options.tiers.map((item) => ({ value: item.id, label: item.label })),
           )}
         </div>
         {options.priorities.length > 1 && (
           <div className="w-36">
             {select(
               "priority",
-              "Priorité",
-              options.priorities.map((p) => ({ value: p, label: `Priorité ${p}` })),
+              t("Priorité"),
+              options.priorities.map((p) => ({ value: p, label: t("Priorité {0}", [p]) })),
             )}
           </div>
         )}
@@ -130,7 +132,7 @@ export function TargetFilters({
           <div className="w-36">
             {select(
               "country",
-              "Pays",
+              t("Pays"),
               options.countries.map((c) => ({ value: c, label: c })),
             )}
           </div>
@@ -147,13 +149,13 @@ export function TargetFilters({
             }}
             className="-ml-1 inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <X className="size-3" /> Effacer les filtres
+            <X className="size-3" /> {t("Effacer les filtres")}
           </button>
         ) : (
           <span />
         )}
         <span className="text-[11px] tracking-wider text-muted-foreground uppercase tabular-nums">
-          {shown === total ? `${total} entreprises` : `${shown} sur ${total}`}
+          {shown === total ? t("{0} entreprises", [total]) : t("{0} sur {1}", [shown, total])}
         </span>
       </div>
     </div>

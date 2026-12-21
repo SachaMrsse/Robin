@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { ExternalLink, Paperclip, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -38,6 +39,7 @@ const UNSURE = ["guessed", "unknown"];
  * read it, then send it now, put it in the mailbox drafts, or skip.
  */
 export function OutreachQueue({ items }: { items: QueueItem[] }) {
+  const t = useT();
   const router = useRouter();
   const [done, setDone] = useState<string[]>([]);
   const [opened, setMail] = useState<(PreparedEmail & { companyId: string }) | null>(null);
@@ -60,16 +62,19 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
     start(async () => {
       const r = await fn();
       if ("draftId" in r) setMail({ ...r, companyId: forCompany });
-      else if (!r.ok) setNotice({ ok: false, text: r.message ?? "Erreur." });
+      else if (!r.ok) setNotice({ ok: false, text: r.message ?? t("Erreur.") });
       else onOk?.(r as never);
     });
   }
 
   if (!current)
     return (
-      <EmptyState title={items.length ? "Tout est traité pour ces filtres" : "Personne à qui écrire pour l'instant"}>
-        Une entreprise arrive ici quand Robin connaît l&apos;adresse d&apos;un décideur (Talent Acquisition ou RH
-        d&apos;abord). Lance « Trouver les décideurs » pour en ajouter.
+      <EmptyState
+        title={items.length ? t("Tout est traité pour ces filtres") : t("Personne à qui écrire pour l'instant")}
+      >
+        {t(
+          "Une entreprise arrive ici quand Robin connaît l'adresse d'un décideur (Talent Acquisition ou RH d'abord). Lance « Trouver les décideurs » pour en ajouter.",
+        )}
       </EmptyState>
     );
 
@@ -85,7 +90,7 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
             <div className="min-w-0">
               <h2 className="truncate font-display text-3xl leading-none">{current.name}</h2>
               <p className="mt-1.5 text-[11px] tracking-wider text-muted-foreground uppercase">
-                {[current.tier && tierLabel(current.tier), current.priority && `Priorité ${current.priority}`]
+                {[current.tier && t(tierLabel(current.tier)), current.priority && t("Priorité {0}", [current.priority])]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
@@ -98,7 +103,7 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
 
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-muted/60 px-4 py-3 text-sm">
           <span className="font-medium">{current.fullName}</span>
-          {current.title && <span className="text-muted-foreground">{current.title}</span>}
+          {current.title && <span className="text-muted-foreground">{t(current.title)}</span>}
           <span className="text-xs">{current.email}</span>
           <EmailStatus status={current.emailStatus} />
           {current.linkedinUrl && (
@@ -108,13 +113,13 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
             >
-              LinkedIn <ExternalLink className="size-3" />
+              {t("LinkedIn")} <ExternalLink className="size-3" />
             </a>
           )}
         </div>
         {unsure && (
           <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-warning">
-            Adresse supposée d&apos;après le format de l&apos;entreprise : vérifie-la avant d&apos;envoyer.
+            {t("Adresse supposée d'après le format de l'entreprise : vérifie-la avant d'envoyer.")}
             <Button
               size="sm"
               variant="ghost"
@@ -130,7 +135,7 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
                 )
               }
             >
-              Vérifier avec Hunter (0,5 crédit)
+              {t("Vérifier avec Hunter (0,5 crédit)")}
             </Button>
           </p>
         )}
@@ -142,18 +147,18 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
               disabled={pending}
               onClick={() => run(() => prepareOutreachAction(current.companyId))}
             >
-              {pending ? "Préparation…" : "Préparer le message"}
+              {pending ? t("Préparation…") : t("Préparer le message")}
             </Button>
             <Button
               disabled={pending}
               onClick={() =>
                 run(
                   () => skipOutreachAction(current.companyId),
-                  () => next(current.companyId, `${current.name} passée.`),
+                  () => next(current.companyId, t("{0} passée.", [current.name])),
                 )
               }
             >
-              Passer
+              {t("Passer")}
             </Button>
           </div>
         ) : (
@@ -182,17 +187,17 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
                 <Input id="to" name="to" type="email" defaultValue={mail.to} required />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="subject">Objet</Label>
+                <Label htmlFor="subject">{t("Objet")}</Label>
                 <Input id="subject" name="subject" defaultValue={mail.subject} required />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="body">Message</Label>
+              <Label htmlFor="body">{t("Message")}</Label>
               <Textarea id="body" name="body" defaultValue={mail.body} rows={14} required className="leading-relaxed" />
             </div>
             <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
               {mail.attachments.length === 0 ? (
-                <span className="text-warning">Aucune pièce jointe : ajoute ton CV dans Profil.</span>
+                <span className="text-warning">{t("Aucune pièce jointe : ajoute ton CV dans Profil.")}</span>
               ) : (
                 mail.attachments.map((a) => (
                   <span key={a} className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1">
@@ -203,22 +208,22 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
             </div>
             {mail.news.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                Accroche écrite à partir de :{" "}
+                {t("Accroche écrite à partir de :")}{" "}
                 {mail.news.map((n, i) => (
                   <a key={n.url} href={n.url} target="_blank" rel="noreferrer" className="underline">
                     {i > 0 && ", "}
-                    {n.title}
+                    {t(n.title)}
                   </a>
                 ))}
-                . Relis-la : c&apos;est la partie à vérifier.
+                {t(". Relis-la : c'est la partie à vérifier.")}
               </p>
             )}
             <div className="flex flex-wrap gap-2 border-t border-border pt-4">
               <Button type="submit" value="send" variant="ink" disabled={pending}>
-                <Send className="size-4" /> {pending ? "Envoi…" : "Envoyer"}
+                <Send className="size-4" /> {pending ? "Envoi…" : t("Envoyer")}
               </Button>
               <Button type="submit" value="draft" disabled={pending}>
-                Mettre en brouillon
+                {t("Mettre en brouillon")}
               </Button>
               <Button
                 type="button"
@@ -227,11 +232,11 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
                 onClick={() =>
                   run(
                     () => skipOutreachAction(current.companyId),
-                    () => next(current.companyId, `${current.name} passée.`),
+                    () => next(current.companyId, t("{0} passée.", [current.name])),
                   )
                 }
               >
-                Passer
+                {t("Passer")}
               </Button>
             </div>
           </form>
@@ -244,7 +249,7 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
       </section>
 
       <aside>
-        <p className="eyebrow mb-3">Ensuite</p>
+        <p className="eyebrow mb-3">{t("Ensuite")}</p>
         <ol className="space-y-1.5">
           {left.slice(1, 9).map((i) => (
             <li key={i.companyId} className="flex items-center justify-between gap-2 text-sm">
@@ -252,7 +257,9 @@ export function OutreachQueue({ items }: { items: QueueItem[] }) {
               <span className="shrink-0 text-[10.5px] text-muted-foreground">{i.priority ?? ""}</span>
             </li>
           ))}
-          {left.length > 9 && <li className="text-xs text-muted-foreground">et {left.length - 9} autres</li>}
+          {left.length > 9 && (
+            <li className="text-xs text-muted-foreground">{t("et {0} autres", [left.length - 9])}</li>
+          )}
         </ol>
       </aside>
     </div>

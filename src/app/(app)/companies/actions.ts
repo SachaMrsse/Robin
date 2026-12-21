@@ -1,5 +1,6 @@
 "use server";
 
+import { getT } from "@/lib/i18n/server";
 import { enrichCompany, updateCompany } from "@/lib/outreach/company-enrich";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -21,9 +22,10 @@ function refresh(companyId?: string) {
 }
 
 export async function addCompanyAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const name = field(form, "name");
-  if (!name) return { ok: false, message: "Donne un nom à l'entreprise." };
+  if (!name) return { ok: false, message: t("Donne un nom à l'entreprise.") };
   return attempt(async () => {
     const { company, created } = await upsertCompany(user.id, {
       name,
@@ -33,7 +35,9 @@ export async function addCompanyAction(_prev: ActionResult, form: FormData): Pro
       follow: form.get("follow") !== "false",
     });
     refresh(company.id);
-    return created ? `${company.name} ajoutée et suivie.` : `${company.name} était déjà dans ta liste : suivie.`;
+    return created
+      ? t("{0} ajoutée et suivie.", [company.name])
+      : t("{0} était déjà dans ta liste : suivie.", [company.name]);
   });
 }
 
@@ -50,41 +54,49 @@ export async function toggleCoreAction(id: string, core: boolean) {
 }
 
 export async function saveNotesAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const id = uuid.parse(field(form, "companyId"));
   await updateCompanyNotes(user.id, id, field(form, "notes").slice(0, 5000));
   revalidatePath(`/companies/${id}`);
-  return { ok: true, message: "Notes enregistrées." };
+  return { ok: true, message: t("Notes enregistrées.") };
 }
 
 export async function analyzeCompanyAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const id = uuid.parse(field(form, "companyId"));
   return attempt(async () => {
     await analyzeCompany(user.id, id);
     refresh(id);
-    return "Analyse à jour.";
+    return t("Analyse à jour.");
   });
 }
 
 export async function findContactsAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const id = uuid.parse(field(form, "companyId"));
   return attempt(async () => {
     const r = await findCompanyContacts(user.id, id);
     refresh(id);
-    if (r.created === 0 && r.known === 0 && r.fromPattern === 0) return "Aucune personne trouvée pour l'instant.";
+    if (r.created === 0 && r.known === 0 && r.fromPattern === 0) return t("Aucune personne trouvée pour l'instant.");
     const parts = [
-      r.created && `${r.created} nouvelle${r.created > 1 ? "s" : ""} personne${r.created > 1 ? "s" : ""}`,
+      r.created && t("{0} nouvelle{1} personne{2}", [r.created, r.created > 1 ? "s" : "", r.created > 1 ? "s" : ""]),
       r.fromPattern &&
-        `${r.fromPattern} email${r.fromPattern > 1 ? "s" : ""} déduit${r.fromPattern > 1 ? "s" : ""} du format`,
-      r.creditsUsed && `${r.creditsUsed} crédit Hunter utilisé`,
+        t("{0} email{1} déduit{2} du format", [
+          r.fromPattern,
+          r.fromPattern > 1 ? "s" : "",
+          r.fromPattern > 1 ? "s" : "",
+        ]),
+      r.creditsUsed && t("{0} crédit Hunter utilisé", [r.creditsUsed]),
     ].filter(Boolean);
-    return parts.length ? `${parts.join(", ")}.` : "Rien de nouveau, tout était déjà connu.";
+    return parts.length ? `${parts.join(", ")}.` : t("Rien de nouveau, tout était déjà connu.");
   });
 }
 
 export async function verifyContactAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const contactId = uuid.parse(field(form, "contactId"));
   return attempt(async () => {
@@ -92,11 +104,11 @@ export async function verifyContactAction(_prev: ActionResult, form: FormData): 
     refresh(field(form, "companyId") || undefined);
     const labels: Record<string, string> = {
       valid: "adresse valide",
-      invalid: "adresse invalide",
-      accept_all: "domaine qui accepte tout : impossible de confirmer",
+      invalid: t("adresse invalide"),
+      accept_all: t("domaine qui accepte tout : impossible de confirmer"),
       webmail: "adresse personnelle",
       disposable: "adresse jetable",
-      unknown: "résultat inconnu",
+      unknown: t("résultat inconnu"),
     };
     return `Hunter : ${labels[r.hunterStatus] ?? r.hunterStatus} (score ${r.score}).`;
   });
@@ -110,6 +122,7 @@ const ContactSchema = z.object({
 });
 
 export async function addContactAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const parsed = ContactSchema.safeParse({
     fullName: field(form, "fullName"),
@@ -117,11 +130,11 @@ export async function addContactAction(_prev: ActionResult, form: FormData): Pro
     email: field(form, "email"),
     linkedinUrl: field(form, "linkedinUrl"),
   });
-  if (!parsed.success) return { ok: false, message: "Nom requis, email et LinkedIn valides." };
+  if (!parsed.success) return { ok: false, message: t("Nom requis, email et LinkedIn valides.") };
   const companyId = field(form, "companyId") ? uuid.parse(field(form, "companyId")) : null;
   const added = await addManualContact(user.id, companyId, parsed.data);
   refresh(companyId ?? undefined);
-  return added ? { ok: true, message: "Contact ajouté." } : { ok: false, message: "Cet email existe déjà." };
+  return added ? { ok: true, message: t("Contact ajouté.") } : { ok: false, message: t("Cet email existe déjà.") };
 }
 
 export async function deleteContactAction(id: string, companyId?: string) {
@@ -131,6 +144,7 @@ export async function deleteContactAction(id: string, companyId?: string) {
 }
 
 export async function generateEmailAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const companyId = uuid.parse(field(form, "companyId"));
   const contactId = field(form, "contactId") ? uuid.parse(field(form, "contactId")) : null;
@@ -138,7 +152,7 @@ export async function generateEmailAction(_prev: ActionResult, form: FormData): 
   return attempt(async () => {
     const d = await generateOutreachEmail(user.id, companyId, contactId, language);
     refresh(companyId);
-    return `Email rédigé par ${d.generatedBy}. Relis-le avant tout.`;
+    return t("Email rédigé par {0}. Relis-le avant tout.", [d.generatedBy]);
   });
 }
 
@@ -159,19 +173,25 @@ function parseDraft(form: FormData) {
 }
 
 export async function saveDraftAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const parsed = parseDraft(form);
-  if (!parsed.success) return { ok: false, message: "Objet et texte requis, destinataire valide." };
+  if (!parsed.success) return { ok: false, message: t("Objet et texte requis, destinataire valide.") };
   const intent = field(form, "intent");
   return attempt(async () => {
     await updateDraft(user.id, parsed.data.id, parsed.data);
     if (intent !== "mailbox") {
       refresh(field(form, "companyId") || undefined);
-      return "Modifications enregistrées.";
+      return t("Modifications enregistrées.");
     }
     const r = await saveDraftToMailbox(user.id, parsed.data.id);
     refresh(field(form, "companyId") || undefined);
-    return `Brouillon créé dans « ${r.folder} »${r.attached ? ` avec ${r.attached} pièce${r.attached > 1 ? "s" : ""} jointe${r.attached > 1 ? "s" : ""}` : " (sans CV : ajoute-le dans Profil)"}. Relis-le et envoie-le depuis ta boîte.`;
+    return t("Brouillon créé dans « {0} »{1}. Relis-le et envoie-le depuis ta boîte.", [
+      r.folder,
+      r.attached
+        ? t(" avec {0} pièce{1} jointe{2}", [r.attached, r.attached > 1 ? "s" : "", r.attached > 1 ? "s" : ""])
+        : t(" (sans CV : ajoute-le dans Profil)"),
+    ]);
   });
 }
 
@@ -182,12 +202,13 @@ export async function deleteDraftAction(id: string, companyId: string) {
 }
 
 export async function setWebsiteAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const id = uuid.parse(field(form, "companyId"));
   return attempt(async () => {
     await setCompanyWebsite(user.id, id, field(form, "website"));
     refresh(id);
-    return "Site web enregistré.";
+    return t("Site web enregistré.");
   });
 }
 
@@ -205,6 +226,7 @@ const CompanySchema = z.object({
 export async function updateCompanyAction(
   input: z.input<typeof CompanySchema>,
 ): Promise<{ ok: boolean; message: string }> {
+  const t = await getT();
   const user = await requireUser();
   const p = CompanySchema.safeParse(input);
   if (!p.success) return { ok: false, message: "Nom requis." };
@@ -212,20 +234,21 @@ export async function updateCompanyAction(
     const { id, ...v } = p.data;
     await updateCompany(user.id, id, v);
     for (const path of ["/companies", `/companies/${id}`, "/spontaneous"]) revalidatePath(path);
-    return { ok: true, message: "Enregistré." };
+    return { ok: true, message: t("Enregistré.") };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Erreur." };
+    return { ok: false, message: err instanceof Error ? err.message : t("Erreur.") };
   }
 }
 
 export async function enrichCompanyAction(id: string): Promise<{ ok: boolean; message: string }> {
+  const t = await getT();
   const user = await requireUser();
   try {
     const r = await enrichCompany(user.id, z.uuid().parse(id));
     for (const path of ["/companies", `/companies/${id}`, "/spontaneous", "/contacts"]) revalidatePath(path);
-    const parts = [r.done.length ? `Ajouté : ${r.done.join(", ")}` : "", r.notes.join(", ")].filter(Boolean);
-    return { ok: r.done.length > 0, message: parts.join(". ") || "Rien de nouveau." };
+    const parts = [r.done.length ? t("Ajouté : {0}", [r.done.join(", ")]) : "", r.notes.join(", ")].filter(Boolean);
+    return { ok: r.done.length > 0, message: parts.join(". ") || t("Rien de nouveau.") };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Erreur." };
+    return { ok: false, message: err instanceof Error ? err.message : t("Erreur.") };
   }
 }

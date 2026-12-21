@@ -1,9 +1,13 @@
+"use client";
+
+import { useT } from "@/lib/i18n/client";
 import { MessageCircle, Phone } from "lucide-react";
 import { phoneHref } from "@/lib/contacts/phone";
 import { cn } from "@/lib/utils";
 
 /** A number, as a call link or a WhatsApp chat link depending on its kind. */
 export function PhoneLink({ phone, kind, className }: { phone: string; kind: string; className?: string }) {
+  const t = useT();
   const href = phoneHref(phone, kind);
   const Icon = kind === "whatsapp" ? MessageCircle : Phone;
   const body = (
@@ -19,7 +23,7 @@ export function PhoneLink({ phone, kind, className }: { phone: string; kind: str
       href={href}
       target={kind === "whatsapp" ? "_blank" : undefined}
       rel="noopener noreferrer"
-      title={kind === "whatsapp" ? "Ouvrir dans WhatsApp" : "Appeler"}
+      title={kind === "whatsapp" ? t("Ouvrir dans WhatsApp") : t("Appeler")}
       className={cn(cls, "hover:text-foreground")}
     >
       {body}

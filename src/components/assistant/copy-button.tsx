@@ -1,10 +1,12 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 export function CopyButton({ text }: { text: string }) {
+  const t = useT();
   const [done, setDone] = useState(false);
   return (
     <Button
@@ -18,7 +20,7 @@ export function CopyButton({ text }: { text: string }) {
       }}
     >
       {done ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-      {done ? "Copié" : "Copier"}
+      {done ? t("Copié") : "Copier"}
     </Button>
   );
 }

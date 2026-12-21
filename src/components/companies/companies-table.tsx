@@ -1,5 +1,8 @@
 "use client";
 
+import { siteDoubt } from "@/lib/outreach/site-check";
+
+import { useT } from "@/lib/i18n/client";
 import { Loader2, Pencil, Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -35,6 +38,7 @@ export interface CompanyRow {
 }
 
 function EditRow({ c, onDone }: { c: CompanyRow; onDone: () => void }) {
+  const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -63,51 +67,51 @@ function EditRow({ c, onDone }: { c: CompanyRow; onDone: () => void }) {
       }}
     >
       <div className="space-y-1">
-        <Label htmlFor={`cn-${c.id}`}>Nom</Label>
+        <Label htmlFor={`cn-${c.id}`}>{t("Nom")}</Label>
         <Input id={`cn-${c.id}`} name="name" defaultValue={c.name} required />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`cw-${c.id}`}>Site web</Label>
-        <Input id={`cw-${c.id}`} name="website" defaultValue={c.domain ?? ""} placeholder="mistral.ai" />
+        <Label htmlFor={`cw-${c.id}`}>{t("Site web")}</Label>
+        <Input id={`cw-${c.id}`} name="website" defaultValue={c.domain ?? ""} placeholder={t("mistral.ai")} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`cs-${c.id}`}>Secteur</Label>
+        <Label htmlFor={`cs-${c.id}`}>{t("Secteur")}</Label>
         <Input id={`cs-${c.id}`} name="sector" defaultValue={c.sector ?? ""} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`cl-${c.id}`}>Ville / pays</Label>
+        <Label htmlFor={`cl-${c.id}`}>{t("Ville / pays")}</Label>
         <Input id={`cl-${c.id}`} name="location" defaultValue={c.location ?? ""} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`ct-${c.id}`}>Catégorie</Label>
+        <Label htmlFor={`ct-${c.id}`}>{t("Catégorie")}</Label>
         <Select id={`ct-${c.id}`} name="tier" defaultValue={c.tier ?? ""}>
-          <option value="">Sans catégorie</option>
-          {TIERS.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.label}
+          <option value="">{t("Sans catégorie")}</option>
+          {TIERS.map((item) => (
+            <option key={item.id} value={item.id}>
+              {t(item.label)}
             </option>
           ))}
         </Select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`cp-${c.id}`}>Priorité</Label>
+        <Label htmlFor={`cp-${c.id}`}>{t("Priorité")}</Label>
         <Select id={`cp-${c.id}`} name="priority" defaultValue={c.priority ?? ""}>
           <option value="">—</option>
-          <option value="A">A · en premier</option>
+          <option value="A">{t("A · en premier")}</option>
           <option value="B">B</option>
           <option value="C">C</option>
         </Select>
       </div>
       <div className="space-y-1 sm:col-span-2 lg:col-span-3">
-        <Label htmlFor={`co-${c.id}`}>Notes</Label>
+        <Label htmlFor={`co-${c.id}`}>{t("Notes")}</Label>
         <Textarea id={`co-${c.id}`} name="notes" defaultValue={c.notes ?? ""} rows={2} />
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-3">
         <Button type="submit" variant="ink" size="sm" disabled={pending}>
-          {pending ? "Enregistrement…" : "Enregistrer"}
+          {pending ? "Enregistrement…" : t("Enregistrer")}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-          Annuler
+          {t("Annuler")}
         </Button>
         {error && <p className="text-sm text-danger">{error}</p>}
       </div>
@@ -127,9 +131,11 @@ const CHIPS: { key: string; label: string; test: (c: CompanyRow) => boolean }[] 
   { key: "nopeople", label: "Sans contact", test: (c) => c.contacts === 0 },
   { key: "applied", label: "Déjà candidaté", test: (c) => c.applications > 0 },
   { key: "raw", label: "À enrichir", test: (c) => !enriched(c) },
+  { key: "site", label: "Site à vérifier", test: (c) => Boolean(siteDoubt(c.name, c.domain, c.country ?? null)) },
 ];
 
 export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRow[]; initial?: string }) {
+  const t = useT();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [chip, setChip] = useState(initial);
@@ -191,16 +197,16 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
       <FilterBar
         query={query}
         onQuery={setQuery}
-        placeholder="Nom, site, secteur, ville"
+        placeholder={t("Nom, site, secteur, ville")}
         chips={CHIPS.map((c) => ({ key: c.key, label: c.label, count: base.filter(c.test).length }))}
         active={chip}
         onChip={setChip}
         selects={[
           ...(countries.length > 1
-            ? [{ label: "Tous les pays", value: country, options: countries, onChange: setCountry }]
+            ? [{ label: t("Tous les pays"), value: country, options: countries, onChange: setCountry }]
             : []),
           ...(sectors.length > 1
-            ? [{ label: "Tous les secteurs", value: sector, options: sectors, onChange: setSector }]
+            ? [{ label: t("Tous les secteurs"), value: sector, options: sectors, onChange: setSector }]
             : []),
         ]}
         shown={rows.length}
@@ -215,7 +221,7 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
       {incomplete.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
           <p className="text-muted-foreground">
-            Les plus complètes en haut. {incomplete.length} à compléter (site, activité ou personnes).
+            {t("Les plus complètes en haut. {0} à compléter (site, activité ou personnes).", [incomplete.length])}
           </p>
           <Button
             type="button"
@@ -224,14 +230,16 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
             disabled={bulk.running}
             onClick={() => setPicked(new Set(incomplete.slice(0, 50).map((c) => c.id)))}
           >
-            <Search className="size-3.5" /> Lancer la recherche
-            {incomplete.length > 50 ? " (50 premières)" : ` (${incomplete.length})`}
+            <Search className="size-3.5" />{" "}
+            {t("Lancer la recherche{0}", [
+              incomplete.length > 50 ? ` (${t("50 premières")})` : ` (${incomplete.length})`,
+            ])}
           </Button>
         </div>
       )}
       {rows.length === 0 ? (
         <p className="rounded-2xl bg-surface px-4 py-10 text-center text-sm text-muted-foreground ring-1 ring-border/60">
-          Aucune entreprise ne correspond à ces filtres.
+          {t("Aucune entreprise ne correspond à ces filtres.")}
         </p>
       ) : (
         <div className={TABLE_SHELL}>
@@ -241,14 +249,14 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
                 <th className="w-10 px-3 py-2.5">
                   <input
                     type="checkbox"
-                    aria-label="Sélectionner les incomplètes"
-                    title="Sélectionner les entreprises à compléter"
+                    aria-label={t("Sélectionner les incomplètes")}
+                    title={t("Sélectionner les entreprises à compléter")}
                     checked={allPicked}
                     onChange={() => setPicked(allPicked ? new Set() : new Set(incomplete.map((c) => c.id)))}
                     className="size-4 accent-foreground"
                   />
                 </th>
-                {["", "Entreprise", "Secteur", "Contacts", "Candidatures", ""].map((h, i) => (
+                {["", t("Entreprise"), t("Secteur"), t("Contacts"), t("Candidatures"), ""].map((h, i) => (
                   <th key={i} className={TH}>
                     {h}
                   </th>
@@ -272,7 +280,7 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
                       <td className="px-3 py-2.5">
                         <input
                           type="checkbox"
-                          aria-label={`Sélectionner ${c.name}`}
+                          aria-label={t("Sélectionner {0}", [c.name])}
                           checked={picked.has(c.id)}
                           disabled={full}
                           onChange={() => togglePick(c.id)}
@@ -288,12 +296,25 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
                           className="flex items-center gap-2.5 font-medium hover:underline"
                         >
                           <span className="truncate">{c.name}</span>
-                          {c.isDemo && <span className="text-xs font-normal text-warning">démo</span>}
+                          {c.isDemo && <span className="text-xs font-normal text-warning">{t("démo")}</span>}
                         </Link>
+                        {siteDoubt(c.name, c.domain, c.country ?? null) && (
+                          <p
+                            title={t(siteDoubt(c.name, c.domain, c.country ?? null)!)}
+                            className="mt-1 inline-flex rounded-full bg-warning/12 px-2 py-0.5 text-[11px] font-medium text-warning"
+                          >
+                            {t("Site à vérifier")}
+                          </p>
+                        )}
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {[c.domain, c.tier && tierLabel(c.tier), c.priority && `Priorité ${c.priority}`, c.location]
+                          {[
+                            c.domain,
+                            c.tier && t(tierLabel(c.tier)),
+                            c.priority && t("Priorité {0}", [c.priority]),
+                            c.location,
+                          ]
                             .filter(Boolean)
-                            .join(" · ") || "Site inconnu"}
+                            .join(" · ") || t("Site inconnu")}
                         </p>
                         {c.intel && (
                           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground/80">
@@ -317,8 +338,8 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
                             type="button"
                             title={
                               full
-                                ? "Déjà enrichie"
-                                : "Enrichir : trouver le site, ce qu'ils font et les bonnes personnes"
+                                ? t("Déjà enrichie")
+                                : t("Enrichir : trouver le site, ce qu'ils font et les bonnes personnes")
                             }
                             aria-label={`Enrichir ${c.name}`}
                             disabled={Boolean(full) || running !== null}
@@ -333,8 +354,8 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
                           </button>
                           <button
                             type="button"
-                            title="Modifier"
-                            aria-label={`Modifier ${c.name}`}
+                            title={t("Modifier")}
+                            aria-label={t("Modifier {0}", [c.name])}
                             onClick={() => setEditing(editing === c.id ? null : c.id)}
                             aria-expanded={editing === c.id}
                             className={ICON_BTN}
@@ -360,8 +381,10 @@ export function CompaniesTable({ rows: all, initial = "all" }: { rows: CompanyRo
       )}
       <BulkBar
         picked={[...picked]}
-        noun={["entreprise sélectionnée", "entreprises sélectionnées"]}
-        hint="Pour chaque entreprise : son site, ce qu'elle fait, et les bonnes personnes (LinkedIn, puis email). Hunter seulement pour les Cœur."
+        noun={[t("entreprise sélectionnée"), t("entreprises sélectionnées")]}
+        hint={t(
+          "Pour chaque entreprise : son site, ce qu'elle fait, et les bonnes personnes (LinkedIn, puis email). Hunter seulement pour les Cœur.",
+        )}
         bulk={bulk}
         onClear={() => setPicked(new Set())}
       />

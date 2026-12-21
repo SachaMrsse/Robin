@@ -1,3 +1,4 @@
+import { getLocale, getT } from "@/lib/i18n/server";
 import "server-only";
 import { and, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -39,25 +40,30 @@ export interface BatchProgress {
   partial?: number;
   current: string | null;
   log: BatchLine[];
+  /** Last time the process running it saved progress (ms): a fresh one is alive somewhere. */
+  beat?: number;
 }
 
 /** Applications past these were already sent or answered: never write to them again in a batch. */
 const OPEN = ["discovered", "saved", "to_apply", "preparing"] as const;
 /** Errors that would hit every next company too: the batch stops instead of failing N times. */
-const FATAL = /quota|clé|refusé|Trop de requêtes|boîte|mailbox|connecte|Connecte|unauthor|invalid_grant|trop lourd/i;
+// Matched in both interface languages, since errors reach here already translated.
+const FATAL =
+  /quota|clé|refusé|Trop de requêtes|boîte|connecte|trop lourd|key|refused|Too many|mailbox|Key & Connect|too large|expired|unauthor|invalid_grant/i;
 
 export async function startBatch(userId: string, kind: BatchKind, companyIds: string[]) {
+  const t = await getT();
   const ids = [...new Set(companyIds)].slice(0, BATCH_MAX);
-  if (ids.length === 0) throw new Error("Sélectionne au moins une entreprise.");
+  if (ids.length === 0) throw new Error(t("Sélectionne au moins une entreprise."));
   const running = await activeBatch(userId);
-  if (running) throw new Error("Une tâche tourne déjà. Attends qu'elle finisse ou arrête-la.");
+  if (running) throw new Error(t("Une tâche tourne déjà. Attends qu'elle finisse ou arrête-la."));
   // Fail fast on the obvious missing pieces, before anything is spent.
   if (kind === "contacts" && !(await ready(userId, "exa")) && !(await ready(userId, "hunter")))
-    throw new Error("Connecte Exa (ou Hunter) dans Key & Connect.");
+    throw new Error(t("Connecte Exa (ou Hunter) dans Key & Connect."));
   if (kind === "draft" && !(await mailboxAddress(userId)))
-    throw new Error("Connecte ta boîte mail (Gmail) dans Key & Connect avant de préparer des brouillons.");
+    throw new Error(t("Connecte ta boîte mail (Gmail) dans Key & Connect avant de préparer des brouillons."));
   if ((kind === "send" || kind === "schedule") && !(await canSendNow(userId)))
-    throw new Error("L'envoi passe par Gmail, Outlook ou une boîte IMAP : connecte-en une dans Key & Connect.");
+    throw new Error(t("L'envoi passe par Gmail, Outlook ou une boîte IMAP : connecte-en une dans Key & Connect."));
   const progress: BatchProgress = { total: ids.length, done: 0, ok: 0, failed: 0, current: null, log: [] };
   // The database allows one running batch per user (agent_runs_one_batch_idx): two quick clicks
   // or two tabs cannot both start one, which would write to the same companies twice.
@@ -74,7 +80,7 @@ export async function startBatch(userId: string, kind: BatchKind, companyIds: st
     .returning({ id: agentRuns.id })
     .catch((err) => {
       if (String(err).includes("agent_runs_one_batch_idx") || (err as { code?: string }).code === "23505")
-        throw new Error("Une tâche tourne déjà. Attends qu'elle finisse ou arrête-la.");
+        throw new Error(t("Une tâche tourne déjà. Attends qu'elle finisse ou arrête-la."));
       throw err;
     });
   return run.id;
@@ -143,11 +149,12 @@ async function usableContact(userId: string, companyId: string) {
 
 /** One company. Returns the line to show; throws only for errors that should stop the batch. */
 async function processOne(userId: string, kind: BatchKind, companyId: string): Promise<BatchLine> {
+  const t = await getT();
   const [company] = await db
     .select({ name: companies.name, tags: companies.tags, isCore: companies.isCore, country: companies.country })
     .from(companies)
     .where(and(eq(companies.userId, userId), eq(companies.id, companyId)));
-  if (!company) return { company: "?", ok: false, text: "Entreprise introuvable." };
+  if (!company) return { company: "?", ok: false, text: t("Entreprise introuvable.") };
   const name = company.name;
 
   if (kind !== "contacts") {
@@ -165,7 +172,7 @@ async function processOne(userId: string, kind: BatchKind, companyId: string): P
       return {
         company: name,
         ok: true,
-        text: live.kind === "spontaneous" ? "Déjà envoyée, ignorée." : "Candidature déjà en cours, ignorée.",
+        text: live.kind === "spontaneous" ? t("Déjà envoyée, ignorée.") : t("Candidature déjà en cours, ignorée."),
       };
   }
 
@@ -183,13 +190,19 @@ async function processOne(userId: string, kind: BatchKind, companyId: string): P
           company: name,
           ok: false,
           partial: true,
-          text: "Personnes trouvées, mais aucun format d'email public. Passe-la en Cœur pour Hunter, ou ajoute une adresse exemple.",
+          text: t(
+            "Personnes trouvées, mais aucun format d'email public. Passe-la en Cœur pour Hunter, ou ajoute une adresse exemple.",
+          ),
         };
       if (kind === "contacts")
         return {
           company: name,
           ok: true,
-          text: `${filled} email${filled > 1 ? "s" : ""} déduit${filled > 1 ? "s" : ""} du format trouvé sur le web.`,
+          text: t("{0} email{1} déduit{2} du format trouvé sur le web.", [
+            filled,
+            filled > 1 ? "s" : "",
+            filled > 1 ? "s" : "",
+          ]),
         };
     } else {
       const r = await findCompanyContacts(userId, companyId);
@@ -205,21 +218,29 @@ async function processOne(userId: string, kind: BatchKind, companyId: string): P
           ok: false,
           partial: r.created > 0,
           text: r.created
-            ? `${r.created} profil${r.created > 1 ? "s" : ""} LinkedIn, ${r.notes.at(-1)?.toLowerCase() ?? "pas encore d'adresse."}`
-            : (r.notes[0] ?? "Aucune personne trouvée."),
+            ? t("{0} profil{1} LinkedIn, {2}", [
+                r.created,
+                r.created > 1 ? "s" : "",
+                r.notes.at(-1)?.toLowerCase() ?? "pas encore d'adresse.",
+              ])
+            : (r.notes[0] ?? t("Aucune personne trouvée.")),
         };
       if (kind === "contacts") {
         const how = r.creditsUsed
-          ? `Email trouvé avec Hunter (${r.creditsUsed} crédit${r.creditsUsed > 1 ? "s" : ""})`
+          ? t("Email trouvé avec Hunter ({0} crédit{1})", [r.creditsUsed, r.creditsUsed > 1 ? "s" : ""])
           : r.fromPattern
-            ? `${r.fromPattern} email${r.fromPattern > 1 ? "s" : ""} déduit${r.fromPattern > 1 ? "s" : ""} du format (gratuit)`
-            : "Email déjà connu";
-        const people = r.created ? `${r.created} personne${r.created > 1 ? "s" : ""} sur LinkedIn · ` : "";
+            ? t("{0} email{1} déduit{2} du format (gratuit)", [
+                r.fromPattern,
+                r.fromPattern > 1 ? "s" : "",
+                r.fromPattern > 1 ? "s" : "",
+              ])
+            : t("Email déjà connu");
+        const people = r.created ? t("{0} personne{1} sur LinkedIn · ", [r.created, r.created > 1 ? "s" : ""]) : "";
         return { company: name, ok: true, text: `${people}${how}.` };
       }
     }
   } else if (kind === "contacts") {
-    return { company: name, ok: true, text: "Contact déjà connu." };
+    return { company: name, ok: true, text: t("Contact déjà connu.") };
   }
 
   // Never write twice to a company: an email already left (even if recording the application failed).
@@ -234,7 +255,7 @@ async function processOne(userId: string, kind: BatchKind, companyId: string): P
       ),
     )
     .limit(1);
-  if (gone) return { company: name, ok: true, text: "Un mail est déjà parti ou programmé, ignorée." };
+  if (gone) return { company: name, ok: true, text: t("Un mail est déjà parti ou programmé, ignorée.") };
 
   // 2. The email: reuse an unsent draft, otherwise write one (template + hook from the news).
   const [existing] = await db
@@ -253,9 +274,9 @@ async function processOne(userId: string, kind: BatchKind, companyId: string): P
 
   // 3. Drafts folder or out.
   if (kind === "draft") {
-    if (existing?.status === "in_mailbox") return { company: name, ok: true, text: "Brouillon déjà dans ta boîte." };
+    if (existing?.status === "in_mailbox") return { company: name, ok: true, text: t("Brouillon déjà dans ta boîte.") };
     const r = await saveDraftToMailbox(userId, draftId);
-    return { company: name, ok: true, text: `Brouillon dans « ${r.folder} ».` };
+    return { company: name, ok: true, text: t("Brouillon dans « {0} ».", [r.folder]) };
   }
   if (kind === "schedule" && existing?.status !== "in_mailbox") {
     // The best slot in the company's time zone, away from the emails already scheduled.
@@ -264,26 +285,27 @@ async function processOne(userId: string, kind: BatchKind, companyId: string): P
       .select({ at: emailDrafts.scheduledAt })
       .from(emailDrafts)
       .where(and(eq(emailDrafts.userId, userId), eq(emailDrafts.status, "scheduled")));
-    const at = bestSendTime(new Date(), tz, taken.map((t) => t.at!).filter(Boolean));
+    const at = bestSendTime(new Date(), tz, taken.map((item) => item.at!).filter(Boolean));
     await db
       .update(emailDrafts)
       .set({ status: "scheduled", scheduledAt: at, lastError: null })
       .where(eq(emailDrafts.id, draftId));
-    return { company: name, ok: true, text: `Programmé ${slotLabel(at, tz)}.` };
+    return { company: name, ok: true, text: t("Programmé {0}.", [slotLabel(at, tz, await getLocale())]) };
   }
   // A copy already sits in the mailbox Drafts: sending from Robin would leave it there, ready to go twice.
   if (existing?.status === "in_mailbox")
     return {
       company: name,
       ok: false,
-      text: "Brouillon déjà dans ta boîte : envoie-le depuis Gmail (ou supprime-le là-bas, puis relance).",
+      text: t("Brouillon déjà dans ta boîte : envoie-le depuis Gmail (ou supprime-le là-bas, puis relance)."),
     };
   const [{ to }] = await db.select({ to: emailDrafts.toEmail }).from(emailDrafts).where(eq(emailDrafts.id, draftId));
   await sendOutreachDraft(userId, draftId);
-  return { company: name, ok: true, text: `Envoyé à ${to}.` };
+  return { company: name, ok: true, text: t("Envoyé à {0}.", [to]) };
 }
 
 async function save(id: string, progress: BatchProgress, end?: { status: string; error?: string }) {
+  progress.beat = Date.now();
   await db
     .update(agentRuns)
     .set({ output: progress, ...(end ? { status: end.status, error: end.error ?? null, finishedAt: new Date() } : {}) })
@@ -299,8 +321,15 @@ async function stillRunning(id: string) {
 // cut by a restart: the next page load resumes it where it stopped.
 const live: Set<string> = ((globalThis as { __carinBatches?: Set<string> }).__carinBatches ??= new Set());
 
-export function isLive(runId: string) {
-  return live.has(runId);
+/** A company can take a few minutes (several searches): silent longer than this, a batch was cut. */
+const BEAT_TIMEOUT_MS = 5 * 60_000;
+
+/**
+ * True when the batch runs in this process, or saved progress recently in another one (a second
+ * server, a script): it must not be resumed twice.
+ */
+export function isLive(runId: string, progress?: BatchProgress) {
+  return live.has(runId) || Date.now() - (progress?.beat ?? 0) < BEAT_TIMEOUT_MS;
 }
 
 /** Runs the batch to the end. Called after the response is sent; progress is saved after each company. */
@@ -322,6 +351,7 @@ export async function runBatch(userId: string, runId: string) {
   }
 
   async function loop() {
+    const t = await getT();
     for (const id of ids.slice(progress.done)) {
       if (!(await stillRunning(runId))) return;
       if (kind === "send" && sentOne) {
@@ -339,7 +369,7 @@ export async function runBatch(userId: string, runId: string) {
       try {
         line = await processOne(userId, kind, id);
       } catch (err) {
-        const text = err instanceof Error ? err.message : "Erreur.";
+        const text = err instanceof Error ? err.message : t("Erreur.");
         line = { company: c?.name ?? "?", ok: false, text };
         if (FATAL.test(text)) {
           progress.done++;

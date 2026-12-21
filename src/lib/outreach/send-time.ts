@@ -1,4 +1,5 @@
 // When a spontaneous application is most likely to be read: pure, tested.
+import { intlLocale, type Locale } from "@/lib/i18n/core";
 import { COUNTRIES } from "@/lib/geo/countries";
 
 const TZ: Record<string, string> = {
@@ -98,9 +99,9 @@ export function bestSendTime(now: Date, tz: string, taken: Date[] = []): Date {
   return new Date(earliest);
 }
 
-/** "mardi 23 déc. à 8:00 (heure de Paris)", for the screen. */
-export function slotLabel(at: Date, tz: string) {
-  const s = new Intl.DateTimeFormat("fr-FR", {
+/** "mardi 23 déc. à 8:00 (heure d'Auckland)" or "Tuesday 23 Dec at 8:00 (Auckland time)", for the screen. */
+export function slotLabel(at: Date, tz: string, locale: Locale = "fr") {
+  const s = new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone: tz,
     weekday: "long",
     day: "numeric",
@@ -109,6 +110,7 @@ export function slotLabel(at: Date, tz: string) {
     minute: "2-digit",
   }).format(at);
   const city = tz.split("/")[1]?.replace("_", " ");
+  if (locale === "en") return `${s}${tz === "Europe/Paris" ? "" : ` (${city} time)`}`;
   const of = city && /^[AEIOUYH]/i.test(city) ? `d'${city}` : `de ${city}`;
   return `${s}${tz === "Europe/Paris" ? "" : ` (heure ${of})`}`;
 }

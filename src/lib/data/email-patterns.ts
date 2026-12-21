@@ -2,6 +2,8 @@ import "server-only";
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { applyPattern, companyPattern } from "@/lib/outreach/email-pattern";
+import { siteDoubt } from "@/lib/outreach/site-check";
+import { badFormats } from "@/lib/outreach/bounce";
 
 const { companies, contacts } = schema;
 
@@ -26,7 +28,14 @@ const TRUSTED = ["verified", "found", "provided"];
  */
 export async function fillFromPatterns(userId: string, opts: { companyId?: string; hint?: string | null } = {}) {
   const list = await db
-    .select({ id: companies.id, domain: companies.domain, pattern: companies.emailPattern })
+    .select({
+      id: companies.id,
+      name: companies.name,
+      country: companies.country,
+      domain: companies.domain,
+      pattern: companies.emailPattern,
+      tags: companies.tags,
+    })
     .from(companies)
     .where(
       and(
@@ -63,13 +72,16 @@ export async function fillFromPatterns(userId: string, opts: { companyId?: strin
         .map((p) => ({ email: p.email!, fullName: p.fullName }));
     // The mail domain can differ from the site (acme.ai site, @acme.com addresses): a real
     // address of a named colleague tells which one is used.
+    // A site that may belong to another company: no guesses until a real address confirms it.
+    if (known(TRUSTED).length === 0 && siteDoubt(c.name, c.domain, c.country)) continue;
     const domain = mailDomain(known(TRUSTED), c.domain!);
-    // Real addresses first, then what Hunter or an earlier run said, then (last) earlier guesses.
+    // Real addresses first, then what Hunter, a team page or the web said. Never earlier guesses:
+    // a wrong guess copied to every colleague is how a whole company bounces.
     const trusted = companyPattern(known(TRUSTED), domain);
     const hint = (opts.companyId ? opts.hint : null) ?? c.pattern;
-    const learned = trusted ?? (hint ? null : companyPattern(known(["guessed"]), domain));
-    const pattern = trusted?.pattern ?? hint ?? learned?.pattern;
-    if (!pattern) continue;
+    const pattern = trusted?.pattern ?? hint;
+    // A format the company's server already refused is never used again.
+    if (!pattern || badFormats(c.tags).includes(pattern)) continue;
     if (pattern !== c.pattern) await db.update(companies).set({ emailPattern: pattern }).where(eq(companies.id, c.id));
     const taken = new Set(people.filter((p) => p.email).map((p) => p.email!.toLowerCase()));
     for (const p of mine.filter((x) => !x.email)) {
@@ -83,7 +95,7 @@ export async function fillFromPatterns(userId: string, opts: { companyId?: strin
           email,
           emailStatus: "guessed",
           // More colleagues on the same format, more likely it holds.
-          confidence: Math.min(85, 55 + 10 * (learned?.seen ?? 1)),
+          confidence: Math.min(85, 55 + 10 * (trusted?.seen ?? 1)),
           // Keeps what was already written about the person.
           notes: sql`concat_ws(E'\n', nullif(${contacts.notes}, ''), ${`Adresse déduite du format ${pattern}`}::text)`,
         })

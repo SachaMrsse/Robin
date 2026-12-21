@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -25,6 +26,7 @@ const readRecent = (): string[] => {
 
 /** Search with a dropdown of results as you type. Enter opens the full results page. */
 export function SidebarSearch() {
+  const t = useT();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -62,7 +64,7 @@ export function SidebarSearch() {
     const term = q.trim();
     latest.current = term;
     if (term.length < 2) return;
-    const t = setTimeout(
+    const timer = setTimeout(
       () =>
         start(async () => {
           const res = await quickSearchAction(term);
@@ -71,7 +73,7 @@ export function SidebarSearch() {
         }),
       200,
     );
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [q]);
 
   function remember(term: string) {
@@ -132,8 +134,8 @@ export function SidebarSearch() {
           aria-expanded={show}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-label="Rechercher"
-          placeholder="Rechercher"
+          aria-label={t("Rechercher")}
+          placeholder={t("Rechercher")}
           className="h-9 w-full rounded-full bg-muted/70 pr-11 pl-8.5 text-sm placeholder:text-muted-foreground/70 focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-muted-foreground">
@@ -145,7 +147,7 @@ export function SidebarSearch() {
         <div className="animate-pop absolute top-11 right-0 left-0 z-50 rounded-2xl bg-surface p-1.5 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.35)] ring-1 ring-border/70">
           {recent.length > 0 && (
             <>
-              <p className="eyebrow px-2.5 pt-2 pb-1 text-[9.5px]">Récentes</p>
+              <p className="eyebrow px-2.5 pt-2 pb-1 text-[9.5px]">{t("Récentes")}</p>
               {recent.map((r) => (
                 <button
                   key={r}
@@ -161,7 +163,7 @@ export function SidebarSearch() {
               ))}
             </>
           )}
-          <p className="eyebrow px-2.5 pt-2 pb-1 text-[9.5px]">Aller à</p>
+          <p className="eyebrow px-2.5 pt-2 pb-1 text-[9.5px]">{t("Aller à")}</p>
           {SHORTCUTS.map((sc) => (
             <button
               key={sc.href}
@@ -169,12 +171,12 @@ export function SidebarSearch() {
               onClick={() => go(sc.href)}
               className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-muted"
             >
-              <span className="block text-sm">{sc.label}</span>
+              <span className="block text-sm">{t(sc.label)}</span>
               <span className="block truncate text-xs text-muted-foreground">{sc.detail}</span>
             </button>
           ))}
           <p className="mt-1 border-t border-dotted border-border px-2.5 pt-2 pb-1.5 text-xs text-muted-foreground">
-            Tape une entreprise, une personne, un email ou un poste.
+            {t("Tape une entreprise, une personne, un email ou un poste.")}
           </p>
         </div>
       )}
@@ -186,12 +188,14 @@ export function SidebarSearch() {
           className="animate-pop absolute top-11 right-0 left-0 z-50 max-h-[60vh] overflow-y-auto rounded-2xl bg-surface p-1.5 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.35)] ring-1 ring-border/70"
         >
           {hits.length === 0 ? (
-            <p className="px-3 py-3 text-xs text-muted-foreground">{pending ? "Recherche…" : "Rien ne correspond."}</p>
+            <p className="px-3 py-3 text-xs text-muted-foreground">
+              {pending ? t("Recherche…") : t("Rien ne correspond.")}
+            </p>
           ) : (
             hits.map((h, i) => (
               <div key={`${h.group}-${i}`}>
                 {(i === 0 || hits[i - 1].group !== h.group) && (
-                  <p className="eyebrow px-2.5 pt-2 pb-1 text-[9.5px]">{h.group}</p>
+                  <p className="eyebrow px-2.5 pt-2 pb-1 text-[9.5px]">{t(h.group)}</p>
                 )}
                 <button
                   type="button"
@@ -204,7 +208,7 @@ export function SidebarSearch() {
                     cursor === i ? "bg-muted" : "hover:bg-muted",
                   )}
                 >
-                  <span className="block truncate text-sm">{h.label}</span>
+                  <span className="block truncate text-sm">{t(h.label)}</span>
                   {h.detail && <span className="block truncate text-xs text-muted-foreground">{h.detail}</span>}
                 </button>
               </div>
@@ -215,7 +219,7 @@ export function SidebarSearch() {
             onClick={() => go(all)}
             className="mt-1 block w-full rounded-lg border-t border-dotted border-border px-2.5 py-2 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            Tous les résultats pour « {term} » ↵
+            {t("Tous les résultats pour « {0} » ↵", [term])}
           </button>
         </div>
       )}

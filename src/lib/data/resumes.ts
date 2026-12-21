@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { extractText, getDocumentProxy } from "unpdf";
@@ -20,9 +21,10 @@ async function extractPdfText(data: Buffer): Promise<string> {
 
 /** Stores a PDF CV and its extracted text. The file itself is never modified. */
 export async function addResume(userId: string, file: File, kind: DocumentKind = "cv") {
-  if (file.size > MAX_RESUME_BYTES) throw new Error("Le fichier dépasse 5 Mo.");
+  const t = await getT();
+  if (file.size > MAX_RESUME_BYTES) throw new Error(t("Le fichier dépasse 5 Mo."));
   const data = Buffer.from(await file.arrayBuffer());
-  if (data.subarray(0, 5).toString("latin1") !== "%PDF-") throw new Error("Le fichier n'est pas un PDF.");
+  if (data.subarray(0, 5).toString("latin1") !== "%PDF-") throw new Error(t("Le fichier n'est pas un PDF."));
   let text: string | null = null;
   try {
     text = await extractPdfText(data);

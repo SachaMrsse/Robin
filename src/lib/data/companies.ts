@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -73,13 +74,14 @@ export async function upsertCompany(userId: string, c: NewCompany) {
 
 /** Sets the website (and dedup domain). Refuses a domain another company already has. */
 export async function setCompanyWebsite(userId: string, id: string, website: string) {
+  const t = await getT();
   const domain = normalizeDomain(website);
-  if (!domain) throw new Error("Site web invalide (ex. mistral.ai).");
+  if (!domain) throw new Error(t("Site web invalide (ex. mistral.ai)."));
   const [other] = await db
     .select({ id: companies.id, name: companies.name })
     .from(companies)
     .where(and(eq(companies.userId, userId), eq(companies.domain, domain)));
-  if (other && other.id !== id) throw new Error(`${domain} appartient déjà à ${other.name}.`);
+  if (other && other.id !== id) throw new Error(t("{0} appartient déjà à {1}.", [domain, other.name]));
   await db
     .update(companies)
     .set({ domain, website: `https://${domain}` })

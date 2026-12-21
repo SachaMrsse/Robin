@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { EmailStatus } from "@/components/crm/email-status";
 import { PageHeader } from "@/components/layout/page-header";
@@ -21,6 +22,7 @@ function Group({ title, count, children }: { title: string; count: number; child
 const row = "flex items-center justify-between gap-4 px-4 py-2.5 text-sm hover:bg-muted/40";
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const t = await getT();
   const user = await requireUser();
   const q = (await searchParams).q?.trim() ?? "";
   const res = q ? await searchEverything(user.id, q) : null;
@@ -29,26 +31,26 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader
-        eyebrow="Recherche"
-        title={q ? `« ${q} »` : "Recherche"}
+        eyebrow={t("Recherche")}
+        title={q ? `« ${q} »` : t("Recherche")}
         description={
           q
-            ? `${total} résultat${total > 1 ? "s" : ""} dans tes contacts, entreprises et candidatures.`
-            : "Tape un nom, une entreprise ou un poste dans la barre de recherche (⌘K)."
+            ? t("{0} résultat{1} dans tes contacts, entreprises et candidatures.", [total, total > 1 ? "s" : ""])
+            : t("Tape un nom, une entreprise ou un poste dans la barre de recherche (⌘K).")
         }
       />
       {res && total === 0 && (
-        <EmptyState title="Rien ne correspond">
-          Tu peux chercher de nouvelles entreprises dans{" "}
+        <EmptyState title={t("Rien ne correspond")}>
+          {t("Tu peux chercher de nouvelles entreprises dans")}{" "}
           <Link href="/spontaneous" className="underline">
-            Spontanées
+            {t("Spontanées")}
           </Link>
           .
         </EmptyState>
       )}
       {res && (
         <>
-          <Group title="Candidatures" count={res.apps.length}>
+          <Group title={t("Candidatures")} count={res.apps.length}>
             {res.apps.map((a) => (
               <li key={a.id}>
                 <Link
@@ -56,17 +58,17 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   className={row}
                 >
                   <span>
-                    <span className="font-medium">{a.title}</span>
+                    <span className="font-medium">{t(a.title)}</span>
                     {a.company && <span className="text-muted-foreground"> · {a.company}</span>}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {a.kind === "job" ? "Offre" : "Spontanée"} · {STATUS_LABELS[a.status]}
+                    {a.kind === "job" ? t("Offre") : t("Spontanée")} · {t(STATUS_LABELS[a.status] ?? "")}
                   </span>
                 </Link>
               </li>
             ))}
           </Group>
-          <Group title="Personnes" count={res.people.length}>
+          <Group title={t("Personnes")} count={res.people.length}>
             {res.people.map((c) => (
               <li key={c.id}>
                 <Link
@@ -85,7 +87,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               </li>
             ))}
           </Group>
-          <Group title="Entreprises" count={res.orgs.length}>
+          <Group title={t("Entreprises")} count={res.orgs.length}>
             {res.orgs.map((c) => (
               <li key={c.id}>
                 <Link href={`/companies/${c.id}`} className={row}>
@@ -94,7 +96,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     {c.domain && <span className="text-muted-foreground"> · {c.domain}</span>}
                   </span>
                   <span className="text-xs tabular-nums text-muted-foreground">
-                    {c.contacts} contact{c.contacts > 1 ? "s" : ""}
+                    {t("{0} contact{1}", [c.contacts, c.contacts > 1 ? "s" : ""])}
                   </span>
                 </Link>
               </li>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Check, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -25,6 +26,7 @@ const TITLE: Record<BatchKind, string> = {
 
 /** Progress of the background batch. Polls while it runs and refreshes the page as companies move. */
 export function BatchPanel({ initial }: { initial: BatchView | null }) {
+  const t = useT();
   const router = useRouter();
   const [run, setRun] = useState(initial);
   const [, start] = useTransition();
@@ -32,7 +34,7 @@ export function BatchPanel({ initial }: { initial: BatchView | null }) {
 
   useEffect(() => {
     if (run?.status !== "running") return;
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       const next = (await batchStatusAction()) as BatchView | null;
       setRun(next);
       if (!next || next.progress.done !== lastDone.current || next.status !== "running") {
@@ -40,7 +42,7 @@ export function BatchPanel({ initial }: { initial: BatchView | null }) {
         router.refresh();
       }
     }, 2500);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [run?.status, router]);
 
   if (!run) return null;
@@ -52,7 +54,7 @@ export function BatchPanel({ initial }: { initial: BatchView | null }) {
     <section
       aria-live="polite"
       className="mb-6 rounded-2xl bg-surface ring-1 ring-border/60 p-5 shadow-paper"
-      aria-label="Tâche en arrière-plan"
+      aria-label={t("Tâche en arrière-plan")}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
@@ -64,19 +66,19 @@ export function BatchPanel({ initial }: { initial: BatchView | null }) {
             <X className="size-4 text-danger" />
           )}
           <h2 className="text-sm font-medium">
-            {TITLE[run.kind]}
+            {t(TITLE[run.kind])}
             {!running &&
-              (run.status === "done" ? " · terminé" : run.status === "stopped" ? " · arrêté" : " · interrompu")}
+              (run.status === "done" ? t(" · terminé") : run.status === "stopped" ? t(" · arrêté") : " · interrompu")}
           </h2>
           <span className="text-xs text-muted-foreground tabular-nums">
-            {p.done} / {p.total} · {p.ok} avec email
+            {t("{0} / {1} · {2} avec email", [p.done, p.total, p.ok])}
             {p.partial ? ` · ${p.partial} avec LinkedIn, email à trouver` : ""}
             {p.failed ? ` · ${p.failed} sans résultat` : ""}
           </span>
         </div>
         {running ? (
           <Button size="sm" variant="ghost" onClick={() => start(() => stopBatchAction(run.id))}>
-            Arrêter
+            {t("Arrêter")}
           </Button>
         ) : (
           <Button
@@ -87,7 +89,7 @@ export function BatchPanel({ initial }: { initial: BatchView | null }) {
               start(() => dismissBatchAction(run.id));
             }}
           >
-            Fermer
+            {t("Fermer")}
           </Button>
         )}
       </div>
@@ -97,8 +99,10 @@ export function BatchPanel({ initial }: { initial: BatchView | null }) {
           style={{ width: `${pct}%` }}
         />
       </div>
-      {running && p.current && <p className="mt-2 text-xs text-muted-foreground">En cours : {p.current}…</p>}
-      {run.error && <p className="mt-2 text-sm text-danger">Arrêt : {run.error}</p>}
+      {running && p.current && (
+        <p className="mt-2 text-xs text-muted-foreground">{t("En cours : {0}…", [p.current])}</p>
+      )}
+      {run.error && <p className="mt-2 text-sm text-danger">{t("Arrêt : {0}", [run.error])}</p>}
       {p.log.length > 0 && (
         <ul className="mt-3 max-h-44 space-y-1 overflow-y-auto text-xs">
           {p.log.map((l, i) => (

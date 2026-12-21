@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Loader2, Search, Square, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -50,6 +51,7 @@ export function BulkBar({
   bulk: ReturnType<typeof useBulkSearch>;
   onClear: () => void;
 }) {
+  const t = useT();
   const { progress, running } = bulk;
   if (picked.length === 0 && !progress) return null;
   const n = running ? progress!.total : picked.length;
@@ -59,7 +61,12 @@ export function BulkBar({
         <>
           <Loader2 className="size-4 animate-spin" />
           <span className="text-sm tabular-nums">
-            Recherche {progress!.done} / {progress!.total} · {progress!.ok} complété{progress!.ok > 1 ? "s" : ""}
+            {t("Recherche {0} / {1} · {2} complété{3}", [
+              progress!.done,
+              progress!.total,
+              progress!.ok,
+              progress!.ok > 1 ? "s" : "",
+            ])}
           </span>
           <span className="h-1 w-24 overflow-hidden rounded-full bg-background/20">
             <span
@@ -72,7 +79,7 @@ export function BulkBar({
             onClick={bulk.stop}
             className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-background/10 px-3.5 text-sm hover:bg-background/20"
           >
-            <Square className="size-3" /> Arrêter
+            <Square className="size-3" /> {t("Arrêter")}
           </button>
         </>
       ) : picked.length > 0 ? (
@@ -89,13 +96,13 @@ export function BulkBar({
             }}
             className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
-            <Search className="size-3.5" /> Lancer la recherche
+            <Search className="size-3.5" /> {t("Lancer la recherche")}
           </button>
           <button
             type="button"
             onClick={onClear}
             className="ml-auto rounded-md p-1.5 opacity-70 hover:bg-background/10 hover:opacity-100"
-            aria-label="Désélectionner"
+            aria-label={t("Désélectionner")}
           >
             <X className="size-4" />
           </button>
@@ -103,13 +110,13 @@ export function BulkBar({
       ) : (
         <>
           <span className={cn("text-sm", progress!.ok ? "" : "opacity-80")}>
-            Terminé : {progress!.ok} sur {progress!.done} complété{progress!.ok > 1 ? "s" : ""}.
+            {t("Terminé : {0} sur {1} complété{2}.", [progress!.ok, progress!.done, progress!.ok > 1 ? "s" : ""])}
           </span>
           <button
             type="button"
             onClick={bulk.reset}
             className="ml-auto rounded-md p-1.5 opacity-70 hover:bg-background/10 hover:opacity-100"
-            aria-label="Fermer"
+            aria-label={t("Fermer")}
           >
             <X className="size-4" />
           </button>

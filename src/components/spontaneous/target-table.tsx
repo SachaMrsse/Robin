@@ -1,5 +1,7 @@
 "use client";
 
+import { intlLocale, type Translate } from "@/lib/i18n/core";
+import { useLocale, useT } from "@/lib/i18n/client";
 import { CalendarClock, ExternalLink, Mail, Search, Send, Users, X } from "lucide-react";
 import { PixelRobin } from "@/components/brand/pixel-robin";
 import Link from "next/link";
@@ -16,7 +18,7 @@ import { TIERS, tierLabel } from "@/lib/outreach/tiers";
 import { cn } from "@/lib/utils";
 import { TABLE, TABLE_SHELL, TBODY, TH, THEAD } from "@/components/ui/table";
 
-const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+const day = (dl: string) => new Intl.DateTimeFormat(dl, { day: "numeric", month: "short" });
 
 /** LinkedIn people search for that person: free, opens in the user's own session. */
 function linkedinSearch(name: string | undefined, company: string) {
@@ -27,20 +29,22 @@ function linkedinSearch(name: string | undefined, company: string) {
 type Step = { label: string; tone: "muted" | "ready" | "draft" | "sent" | "talk" | "warn" };
 
 /** Where the company stands, in one word: what the next click will do. */
-function stepOf(r: SpontaneousTarget): Step {
+function stepOf(r: SpontaneousTarget, dl: string, t: Translate): Step {
   const s = r.application?.status;
   if (s && !["discovered", "saved", "to_apply", "preparing"].includes(s))
-    return { label: s === "applied" ? "Envoyée" : STATUS_LABELS[s], tone: s === "applied" ? "sent" : "talk" };
+    return { label: t(s === "applied" ? "Envoyée" : STATUS_LABELS[s]), tone: s === "applied" ? "sent" : "talk" };
   if (r.scheduledAt)
     return {
-      label: `Programmé ${new Intl.DateTimeFormat("fr-FR", { weekday: "short", hour: "numeric", minute: "2-digit" }).format(r.scheduledAt)}`,
+      label: t("Programmé {0}", [
+        new Intl.DateTimeFormat(dl, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(r.scheduledAt),
+      ]),
       tone: "sent",
     };
-  if (s === "preparing") return { label: "Brouillon prêt", tone: "draft" };
-  if (r.contact?.email && r.contact.emailStatus !== "invalid") return { label: "Prête à écrire", tone: "ready" };
-  if (r.people > 0) return { label: "Email à trouver", tone: "draft" };
-  if (r.tags.includes("enrich-tried")) return { label: "Aucune personne trouvée", tone: "warn" };
-  return { label: "Personnes à trouver", tone: "muted" };
+  if (s === "preparing") return { label: t("Brouillon prêt"), tone: "draft" };
+  if (r.contact?.email && r.contact.emailStatus !== "invalid") return { label: t("Prête à écrire"), tone: "ready" };
+  if (r.people > 0) return { label: t("Email à trouver"), tone: "draft" };
+  if (r.tags.includes("enrich-tried")) return { label: t("Aucune personne trouvée"), tone: "warn" };
+  return { label: t("Personnes à trouver"), tone: "muted" };
 }
 
 const STEP_TONE: Record<Step["tone"], string> = {
@@ -53,10 +57,11 @@ const STEP_TONE: Record<Step["tone"], string> = {
 };
 
 function TierDot({ tier }: { tier: string | null }) {
-  const i = TIERS.findIndex((t) => t.id === tier);
+  const t = useT();
+  const i = TIERS.findIndex((item) => item.id === tier);
   return (
     <span
-      title={tierLabel(tier)}
+      title={t(tierLabel(tier))}
       className="inline-block size-2 shrink-0 rounded-full ring-1 ring-black/10"
       style={{ background: i >= 0 ? `var(--track-${i + 1}-ink)` : "var(--neutral)" }}
     />
@@ -108,6 +113,8 @@ export function TargetTable({
   /** Ticked on arrival when nothing was saved yet: the companies of the last search. */
   preselect?: string[];
 }) {
+  const t = useT();
+  const dl = intlLocale(useLocale());
   const router = useRouter();
   const [picked, setPicked] = useState<Set<string>>(() => new Set(preselect));
   // Restore once after mount (sessionStorage only exists in the browser), then save every change.
@@ -134,7 +141,7 @@ export function TargetTable({
     void toggleCoreAction(r.id, next).catch(() => setCore((c) => ({ ...c, [r.id]: !next })));
   }
 
-  const steps = useMemo(() => new Map(rows.map((r) => [r.id, stepOf(r)])), [rows]);
+  const steps = useMemo(() => new Map(rows.map((r) => [r.id, stepOf(r, dl, t)])), [rows, dl, t]);
   const selectable = rows.filter((r) => !["sent", "talk"].includes(steps.get(r.id)!.tone));
   const allPicked = selectable.length > 0 && selectable.every((r) => picked.has(r.id));
 
@@ -151,7 +158,10 @@ export function TargetTable({
     if (
       kind === "send" &&
       !confirm(
-        `Envoyer ${ids.length} mail${ids.length > 1 ? "s" : ""} maintenant ? Ils partent de ta boîte, avec ton CV.`,
+        t("Envoyer {0} mail{1} maintenant ? Ils partent de ta boîte, avec ton CV.", [
+          ids.length,
+          ids.length > 1 ? "s" : "",
+        ]),
       )
     )
       return;
@@ -175,17 +185,17 @@ export function TargetTable({
               <th className="w-10 px-3 py-2.5">
                 <input
                   type="checkbox"
-                  aria-label="Tout sélectionner"
+                  aria-label={t("Tout sélectionner")}
                   checked={allPicked}
                   onChange={() => setPicked(allPicked ? new Set() : new Set(selectable.map((r) => r.id)))}
                   className="size-4 accent-foreground"
                 />
               </th>
-              <th className={TH}>Entreprise</th>
-              <th className={TH}>Contact</th>
-              <th className={TH}>Email</th>
-              <th className={TH}>Où en est-on</th>
-              <th className={TH}>Relance</th>
+              <th className={TH}>{t("Entreprise")}</th>
+              <th className={TH}>{t("Contact")}</th>
+              <th className={TH}>{t("Email")}</th>
+              <th className={TH}>{t("Où en est-on")}</th>
+              <th className={TH}>{t("Relance")}</th>
             </tr>
           </thead>
           <tbody className={TBODY}>
@@ -206,7 +216,7 @@ export function TargetTable({
                   <td className="px-3 py-3">
                     <input
                       type="checkbox"
-                      aria-label={`Sélectionner ${r.name}`}
+                      aria-label={t("Sélectionner {0}", [r.name])}
                       checked={on}
                       disabled={locked}
                       onChange={() => toggle(r.id)}
@@ -219,8 +229,8 @@ export function TargetTable({
                         type="button"
                         onClick={() => toggleCore(r)}
                         aria-pressed={isCore(r)}
-                        aria-label={isCore(r) ? `Retirer ${r.name} du Cœur` : `Mettre ${r.name} au Cœur`}
-                        title={isCore(r) ? "Cœur : Hunter autorisé" : "Mettre au Cœur (autorise Hunter)"}
+                        aria-label={isCore(r) ? t("Retirer {0} du Cœur", [r.name]) : t("Mettre {0} au Cœur", [r.name])}
+                        title={isCore(r) ? t("Cœur : Hunter autorisé") : t("Mettre au Cœur (autorise Hunter)")}
                         className={cn(
                           "grid size-6 shrink-0 place-items-center rounded-full transition-colors",
                           "text-primary hover:opacity-80",
@@ -237,7 +247,7 @@ export function TargetTable({
                     </div>
                     <p className="mt-0.5 flex items-center gap-1.5 truncate pl-[4.25rem] text-xs text-muted-foreground">
                       <TierDot tier={r.tier} />
-                      {[tierLabel(r.tier), r.priority && `Priorité ${r.priority}`, r.location]
+                      {[t(tierLabel(r.tier)), r.priority && t("Priorité {0}", [r.priority]), r.location]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
@@ -252,7 +262,7 @@ export function TargetTable({
                               href={r.contact.linkedinUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              title="Profil LinkedIn"
+                              title={t("Profil LinkedIn")}
                               className="text-muted-foreground hover:text-foreground"
                             >
                               <ExternalLink className="size-3" />
@@ -270,9 +280,9 @@ export function TargetTable({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                        title="Recherche LinkedIn, sans crédit"
+                        title={t("Recherche LinkedIn, sans crédit")}
                       >
-                        <Search className="size-3" /> Chercher sur LinkedIn
+                        <Search className="size-3" /> {t("Chercher sur LinkedIn")}
                       </a>
                     )}
                   </td>
@@ -293,13 +303,13 @@ export function TargetTable({
                         STEP_TONE[step.tone],
                       )}
                     >
-                      {step.label}
+                      {t(step.label)}
                     </span>
                   </td>
                   <td className="px-3 py-3 text-xs whitespace-nowrap tabular-nums">
                     {r.followUp ? (
                       <span className={cn(due ? "font-medium text-danger" : "text-muted-foreground")}>
-                        {due ? "À relancer" : day.format(r.followUp)}
+                        {due ? t("À relancer") : day(dl).format(r.followUp)}
                       </span>
                     ) : (
                       <span className="text-muted-foreground/60">—</span>
@@ -321,10 +331,10 @@ export function TargetTable({
       {picked.size > 0 && (
         <div className="sticky bottom-4 z-20 mt-4 flex flex-wrap items-center gap-2 rounded-full bg-foreground p-1.5 pl-5 text-background shadow-xl">
           <span className="mr-2 text-sm font-medium tabular-nums">
-            {picked.size} sélectionnée{picked.size > 1 ? "s" : ""}
+            {t("{0} sélectionnée{1}", [picked.size, picked.size > 1 ? "s" : ""])}
             {hidden > 0 && (
               <span className="ml-1 font-normal opacity-70">
-                (dont {hidden} hors filtre{hidden > 1 ? "s" : ""})
+                {t("(dont {0} hors filtre{1})", [hidden, hidden > 1 ? "s" : ""])}
               </span>
             )}
           </span>
@@ -332,7 +342,7 @@ export function TargetTable({
             <button
               key={a.kind}
               type="button"
-              title={a.hint}
+              title={t(a.hint)}
               disabled={pending || busy}
               onClick={() => launch(a.kind)}
               className={cn(
@@ -343,15 +353,15 @@ export function TargetTable({
               )}
             >
               <a.icon className="size-3.5" />
-              {a.label}
+              {t(a.label)}
             </button>
           ))}
-          {busy && <span className="text-xs opacity-70">Une tâche tourne déjà.</span>}
+          {busy && <span className="text-xs opacity-70">{t("Une tâche tourne déjà.")}</span>}
           <button
             type="button"
             onClick={() => setPicked(new Set())}
             className="ml-auto rounded-md p-1.5 opacity-70 hover:bg-background/10 hover:opacity-100"
-            aria-label="Désélectionner"
+            aria-label={t("Désélectionner")}
           >
             <X className="size-4" />
           </button>

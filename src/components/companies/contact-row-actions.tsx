@@ -1,11 +1,13 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Trash2 } from "lucide-react";
 import { useActionState, useTransition } from "react";
 import { deleteContactAction, verifyContactAction } from "@/app/(app)/companies/actions";
 import { cn } from "@/lib/utils";
 
 export function ContactRowActions({ id, companyId, canVerify }: { id: string; companyId: string; canVerify: boolean }) {
+  const t = useT();
   const [state, action, pending] = useActionState(verifyContactAction, null);
   const [deleting, start] = useTransition();
   return (
@@ -23,15 +25,15 @@ export function ContactRowActions({ id, companyId, canVerify }: { id: string; co
             type="submit"
             disabled={pending}
             className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
-            title="Vérification Hunter : 0,5 crédit"
+            title={t("Vérification Hunter : 0,5 crédit")}
           >
-            {pending ? "Vérification…" : "Vérifier"}
+            {pending ? t("Vérification…") : t("Vérifier")}
           </button>
         </form>
       )}
       <button
         type="button"
-        aria-label="Supprimer le contact"
+        aria-label={t("Supprimer le contact")}
         disabled={deleting}
         onClick={() => start(() => deleteContactAction(id, companyId))}
         className="text-muted-foreground hover:text-danger disabled:opacity-50"

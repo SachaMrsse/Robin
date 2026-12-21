@@ -1,5 +1,7 @@
 "use client";
 
+import { intlLocale } from "@/lib/i18n/core";
+import { useLocale, useT } from "@/lib/i18n/client";
 import { ArrowUpRight, RotateCcw } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
 import { unarchiveApplicationAction } from "@/app/(app)/applications/actions";
@@ -18,14 +20,16 @@ interface ArchivedItem {
   matchScore: number | null;
 }
 
-const fmt = (d: Date | null) =>
-  d ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "";
+const fmt = (d: Date | null, dl: string) =>
+  d ? d.toLocaleDateString(dl, { day: "numeric", month: "short", year: "numeric" }) : "";
 
 /** Archived applications: readable, and one click puts one back in Suivi. */
 export function ArchiveList({ apps }: { apps: ArchivedItem[] }) {
+  const t = useT();
+  const dl = intlLocale(useLocale());
   const [items, drop] = useOptimistic(apps, (state, id: string) => state.filter((a) => a.id !== id));
   const [, start] = useTransition();
-  if (items.length === 0) return <EmptyState title="Rien aux archives pour l'instant" />;
+  if (items.length === 0) return <EmptyState title={t("Rien aux archives pour l'instant")} />;
   return (
     <ul className="stagger divide-y divide-border/70 rounded-2xl bg-surface ring-1 ring-border/60">
       {[...items]
@@ -35,11 +39,12 @@ export function ArchiveList({ apps }: { apps: ArchivedItem[] }) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">
                 {a.company ?? a.title}
-                {a.company && <span className="font-normal text-muted-foreground"> · {a.title}</span>}
+                {a.company && <span className="font-normal text-muted-foreground"> · {t(a.title)}</span>}
               </p>
               <p className="text-xs text-muted-foreground">
-                {STATUS_LABELS[a.status]}
-                {a.matchScore != null && ` · ${a.matchScore} %`} · archivée le {fmt(a.archivedAt)}
+                {t(STATUS_LABELS[a.status])}
+                {a.matchScore != null && ` · ${a.matchScore} %`}
+                {` · ${t("archivée le {0}", [fmt(a.archivedAt, dl)])}`}
               </p>
               {a.notes && (
                 <p className="mt-1 line-clamp-2 text-xs whitespace-pre-line text-muted-foreground">{a.notes}</p>
@@ -51,7 +56,7 @@ export function ArchiveList({ apps }: { apps: ArchivedItem[] }) {
                   href={a.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Voir l'offre"
+                  aria-label={t("Voir l'offre")}
                   className="rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <ArrowUpRight className="size-4" />
@@ -67,7 +72,7 @@ export function ArchiveList({ apps }: { apps: ArchivedItem[] }) {
                 }
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-muted-foreground ring-1 ring-border hover:bg-muted hover:text-foreground"
               >
-                <RotateCcw className="size-3.5" /> Remettre dans le Suivi
+                <RotateCcw className="size-3.5" /> {t("Remettre dans le Suivi")}
               </button>
             </div>
           </li>

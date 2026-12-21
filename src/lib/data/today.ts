@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq, gte, notInArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { repliesWithin } from "@/lib/email/gmail-inbox";
 import { RELANCE_DAYS, stageOf } from "@/lib/outreach/targets";
 import type { Status } from "@/lib/stats/funnel";
 import { laneOf } from "@/lib/stats/pipeline";
@@ -15,6 +16,7 @@ export async function todayActions(userId: string, now: Date) {
         kind: schema.applications.kind,
         status: schema.applications.status,
         appliedAt: schema.applications.appliedAt,
+        companyId: schema.applications.companyId,
       })
       .from(schema.applications)
       .where(and(eq(schema.applications.userId, userId), eq(schema.applications.isDemo, false))),
@@ -43,12 +45,26 @@ export async function todayActions(userId: string, now: Date) {
       .limit(4),
   ]);
   const lane = (s: string) => laneOf(s as Status);
+  // Sent applications whose company wrote back since (read from Gmail, cached a few minutes).
+  const sent = apps.filter((a) => a.status === "applied" && a.appliedAt && a.companyId);
+  const mail = sent.length
+    ? await repliesWithin(userId, new Date(Math.min(...sent.map((a) => a.appliedAt!.getTime()))))
+    : new Map<string, { at: Date }>();
+  const answered = (a: (typeof apps)[number]) => {
+    const r = a.companyId ? mail.get(a.companyId) : undefined;
+    return Boolean(r && a.appliedAt && r.at > a.appliedAt);
+  };
   return {
+    replies: sent.filter(answered).length,
     talks: apps.filter((a) => lane(a.status) === "talks").length,
     offers: apps.filter((a) => lane(a.status) === "offers").length,
     // Same rule as the Suivi board: sent, no answer for RELANCE_DAYS days.
     followUps: apps.filter(
-      (a) => a.status === "applied" && a.appliedAt && now.getTime() - a.appliedAt.getTime() >= RELANCE_DAYS * 864e5,
+      (a) =>
+        a.status === "applied" &&
+        a.appliedAt &&
+        !answered(a) &&
+        now.getTime() - a.appliedAt.getTime() >= RELANCE_DAYS * 864e5,
     ).length,
     readyToSend: targets.filter(isSendable).length,
     toApply: apps.filter((a) => a.kind === "job" && lane(a.status) === "todo").length,

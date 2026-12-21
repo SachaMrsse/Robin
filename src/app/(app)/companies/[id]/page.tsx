@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { readablePattern } from "@/lib/outreach/email-pattern";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -44,6 +45,7 @@ function Block({ title, hint, children }: { title: string; hint?: React.ReactNod
 }
 
 export default async function CompanyPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   const user = await requireUser();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -60,7 +62,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
   return (
     <div className="max-w-4xl">
       <Link href="/companies" className="text-xs text-muted-foreground hover:text-foreground">
-        ← Entreprises
+        {t("← Entreprises")}
       </Link>
       <div className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -83,59 +85,69 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
       </div>
       {!company.domain && (
         <div className="mb-6 rounded-2xl bg-warning/5 p-4 ring-1 ring-warning/30">
-          <p className="mb-3 text-sm">Ajoute le site web : l&apos;analyse et la recherche de contacts en ont besoin.</p>
+          <p className="mb-3 text-sm">
+            {t("Ajoute le site web : l'analyse et la recherche de contacts en ont besoin.")}
+          </p>
           <ActionForm
             action={setWebsiteAction}
             hidden={hidden}
-            submit="Enregistrer le site"
+            submit={t("Enregistrer le site")}
             className="flex items-end gap-3 space-y-0"
           >
-            <Input name="website" placeholder="ex. mistral.ai" aria-label="Site web" className="max-w-xs" required />
+            <Input
+              name="website"
+              placeholder={t("ex. mistral.ai")}
+              aria-label={t("Site web")}
+              className="max-w-xs"
+              required
+            />
           </ActionForm>
         </div>
       )}
 
-      <Block title="1. Pourquoi eux" hint="Robin lit leur site pour trouver une vraie raison de leur écrire.">
+      <Block title={t("1. Pourquoi eux")} hint={t("Robin lit leur site pour trouver une vraie raison de leur écrire.")}>
         {company.intel ? (
           <div className="mb-4">
             <IntelBrief intel={company.intel} />
           </div>
         ) : company.description ? (
-          <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{company.description}</p>
+          <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{t(company.description)}</p>
         ) : null}
         <ActionForm
           action={analyzeCompanyAction}
           hidden={hidden}
-          submit={company.intel ? "Mettre à jour l'analyse" : "Analyser l'entreprise"}
-          pendingLabel="Lecture du site…"
+          submit={company.intel ? t("Mettre à jour l'analyse") : t("Analyser l'entreprise")}
+          pendingLabel={t("Lecture du site…")}
         />
       </Block>
 
       <Block
-        title="2. Qui contacter"
-        hint="Les recruteurs et les associés de l'entreprise, retrouvés sur LinkedIn. L'email vient du format de l'entreprise, ou de Hunter si elle est en Cœur."
+        title={t("2. Qui contacter")}
+        hint={t(
+          "Les recruteurs et les associés de l'entreprise, retrouvés sur LinkedIn. L'email vient du format de l'entreprise, ou de Hunter si elle est en Cœur.",
+        )}
       >
         {company.emailPattern && company.domain && (
           <p className="mb-3 text-xs text-muted-foreground">
-            Format des adresses :{" "}
+            {t("Format des adresses :")}{" "}
             <span className="text-foreground">
               {readablePattern(company.emailPattern)}@{company.domain}
             </span>
-            . Appliqué aux personnes sans adresse (marquées « supposée »).
+            {t(". Appliqué aux personnes sans adresse (marquées « supposée »).")}
           </p>
         )}
         <ActionForm
           action={findContactsAction}
           hidden={hidden}
-          submit="Trouver les bonnes personnes"
-          pendingLabel="Recherche en cours…"
+          submit={t("Trouver les bonnes personnes")}
+          pendingLabel={t("Recherche en cours…")}
           className="mb-4"
         />
         {contacts.length > 0 && (
           <table className="mb-4 w-full text-left text-sm">
             <thead className="border-b border-border text-xs text-muted-foreground">
               <tr>
-                {["Nom", "Poste", "Email", "Statut", ""].map((h, i) => (
+                {["Nom", t("Poste"), "Email", "Statut", ""].map((h, i) => (
                   <th key={i} className="pb-2 pr-3 font-medium">
                     {h}
                   </th>
@@ -158,7 +170,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
                     </td>
                     <td className="py-2 pr-3 text-muted-foreground">{c.title ?? "—"}</td>
                     <td className="py-2 pr-3">
-                      {c.email ?? <span className="text-muted-foreground">à trouver</span>}
+                      {c.email ?? <span className="text-muted-foreground">{t("à trouver")}</span>}
                       {sources[0] && (
                         <a
                           href={sources[0].uri}
@@ -166,7 +178,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
                           rel="noopener noreferrer"
                           className="ml-2 text-xs text-muted-foreground hover:underline"
                         >
-                          source
+                          {t("source")}
                         </a>
                       )}
                     </td>
@@ -191,41 +203,43 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
         )}
         <details>
           <summary className="cursor-pointer text-xs text-muted-foreground">
-            Ajouter un contact à la main (LinkedIn, site…)
+            {t("Ajouter un contact à la main (LinkedIn, site…)")}
           </summary>
-          <ActionForm action={addContactAction} hidden={hidden} submit="Ajouter le contact" className="mt-3">
+          <ActionForm action={addContactAction} hidden={hidden} submit={t("Ajouter le contact")} className="mt-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Input name="fullName" placeholder="Nom complet" aria-label="Nom complet" required />
-              <Input name="title" placeholder="Poste" aria-label="Poste" />
-              <Input name="email" type="email" placeholder="Email" aria-label="Email" />
-              <Input name="linkedinUrl" placeholder="https://www.linkedin.com/in/..." aria-label="LinkedIn" />
+              <Input name="fullName" placeholder={t("Nom complet")} aria-label={t("Nom complet")} required />
+              <Input name="title" placeholder={t("Poste")} aria-label={t("Poste")} />
+              <Input name="email" type="email" placeholder={t("Email")} aria-label={t("Email")} />
+              <Input name="linkedinUrl" placeholder={t("https://www.linkedin.com/in/...")} aria-label={t("LinkedIn")} />
             </div>
           </ActionForm>
         </details>
       </Block>
 
       <Block
-        title="3. L'email"
-        hint="L'IA s'appuie sur ton profil, ton CV et l'analyse ci-dessus. Elle n'invente rien ; relis toujours avant d'envoyer."
+        title={t("3. L'email")}
+        hint={t(
+          "L'IA s'appuie sur ton profil, ton CV et l'analyse ci-dessus. Elle n'invente rien ; relis toujours avant d'envoyer.",
+        )}
       >
         <ActionForm
           action={generateEmailAction}
           hidden={hidden}
-          submit="Générer l'email personnalisé"
-          pendingLabel="Rédaction… (jusqu'à 1 min)"
+          submit={t("Générer l'email personnalisé")}
+          pendingLabel={t("Rédaction… (jusqu'à 1 min)")}
           variant="ink"
           className="mb-6"
         >
           <div className="flex flex-wrap gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="contactId">Destinataire</Label>
+              <Label htmlFor="contactId">{t("Destinataire")}</Label>
               <select
                 id="contactId"
                 name="contactId"
                 defaultValue={best?.id ?? ""}
                 className="ui-select appearance-none pr-7 block h-9 rounded-md border border-border bg-surface pl-2.5 text-sm"
               >
-                <option value="">Équipe recrutement (sans nom)</option>
+                <option value="">{t("Équipe recrutement (sans nom)")}</option>
                 {contacts.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.fullName}
@@ -235,15 +249,15 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="language">Langue</Label>
+              <Label htmlFor="language">{t("Langue")}</Label>
               <select
                 id="language"
                 name="language"
                 defaultValue="fr"
                 className="ui-select appearance-none pr-7 block h-9 rounded-md border border-border bg-surface pl-2.5 text-sm"
               >
-                <option value="fr">Français</option>
-                <option value="en">English</option>
+                <option value="fr">{t("Français")}</option>
+                <option value="en">{t("English")}</option>
               </select>
             </div>
           </div>
@@ -269,21 +283,21 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
       </Block>
 
       <Block
-        title="4. Suivi"
-        hint="Passe la candidature en « Envoyée » une fois l'email parti, puis mets à jour selon les réponses."
+        title={t("4. Suivi")}
+        hint={t("Passe la candidature en « Envoyée » une fois l'email parti, puis mets à jour selon les réponses.")}
       >
         {apps.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Aucune candidature : elle est créée quand tu déposes le brouillon dans ta boîte.
+            {t("Aucune candidature : elle est créée quand tu déposes le brouillon dans ta boîte.")}
           </p>
         ) : (
           <ul className="divide-y divide-border">
             {apps.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <span>
-                  {a.title}
+                  {t(a.title)}
                   <span className="ml-2 text-xs text-muted-foreground">
-                    {a.kind === "spontaneous" ? "spontanée" : "offre"}
+                    {a.kind === "spontaneous" ? t("spontanée") : t("offre")}
                   </span>
                 </span>
                 <StatusSelect id={a.id} status={a.status} action={setStatusAction} />
@@ -293,11 +307,11 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
         )}
       </Block>
 
-      <Block title="Notes">
-        <ActionForm action={saveNotesAction} hidden={hidden} submit="Enregistrer">
+      <Block title={t("Notes")}>
+        <ActionForm action={saveNotesAction} hidden={hidden} submit={t("Enregistrer")}>
           <textarea
             name="notes"
-            aria-label="Notes"
+            aria-label={t("Notes")}
             rows={4}
             defaultValue={company.notes ?? ""}
             className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"

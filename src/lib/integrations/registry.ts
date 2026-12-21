@@ -11,14 +11,13 @@ import {
   verifyMicrosoft,
 } from "@/lib/email/microsoft";
 import { geminiProvider, openaiProvider } from "@/lib/ai/providers/openai";
-import { verifyOpenClaw } from "@/lib/openclaw/client";
 import { HunterError, hunterAccount } from "@/lib/contacts/hunter";
 import { exaProvider } from "@/lib/search/providers/exa";
 import { networkError } from "./http";
 import type { ResolvedCredential, VerifyResult } from "./types";
 
 export type IntegrationId =
-  "claude-cli" | "anthropic" | "openai" | "gemini" | "exa" | "hunter" | "openclaw" | "gmail" | "outlook" | "email";
+  "claude-cli" | "anthropic" | "openai" | "gemini" | "exa" | "hunter" | "gmail" | "outlook" | "email";
 
 interface ConfigField {
   key: string;
@@ -32,7 +31,7 @@ interface ConfigField {
 export interface IntegrationDefinition {
   id: IntegrationId;
   name: string;
-  category: "IA" | "Recherche" | "Contacts" | "Agents" | "Email";
+  category: "IA" | "Recherche" | "Contacts" | "Email";
   /** Shown only to the instance owner when the server enables it (e.g. local Claude CLI). */
   ownerOnly?: boolean;
   /** False for integrations configured without a secret (e.g. the local Claude CLI). */
@@ -245,40 +244,6 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
         }
         return networkError(err, "Hunter");
       }
-    },
-  },
-  {
-    id: "openclaw",
-    name: "OpenClaw",
-    category: "Agents",
-    requiresSecret: true,
-    description: "Orchestration des agents Robin : un agent par action.",
-    capabilities: ["Career Manager", "Sous-agents", "Skills", "Automatisations"],
-    secretLabel: "Token du gateway",
-    secretPlaceholder: "Token d'authentification du gateway",
-    envSecret: "OPENCLAW_GATEWAY_TOKEN",
-    fields: [
-      {
-        key: "gatewayUrl",
-        label: "URL du gateway",
-        placeholder: "http://127.0.0.1:18789",
-        envVar: "OPENCLAW_GATEWAY_URL",
-        defaultValue: "http://127.0.0.1:18789",
-      },
-    ],
-    setup: [
-      "Lance le gateway : openclaw daemon start (ou openclaw gateway).",
-      "Active l'API HTTP : gateway.http.endpoints.chatCompletions.enabled = true.",
-      "Récupère le token du gateway (openclaw dashboard l'utilise) et colle-le ici.",
-      "Installe les agents Robin : voir openclaw/README.md dans le repo.",
-    ],
-    costNote: "Ce token donne un accès opérateur complet à ton gateway. Garde le gateway en local (loopback).",
-    available: true,
-    async verify(cred) {
-      return verifyOpenClaw({
-        gatewayUrl: cred.config.gatewayUrl || "http://127.0.0.1:18789",
-        token: cred.secret!,
-      });
     },
   },
   {

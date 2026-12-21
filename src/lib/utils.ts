@@ -9,6 +9,7 @@ export function formatPercent(value: number | null) {
   return value === null ? "–" : `${Math.round(value * 100)} %`;
 }
 
-export function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+/** Short date ("19 Dec"); `dl` is the BCP 47 tag of the interface language. */
+export function formatDate(iso: string, dl: string) {
+  return new Date(iso).toLocaleDateString(dl, { day: "numeric", month: "short" });
 }

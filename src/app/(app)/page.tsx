@@ -1,4 +1,10 @@
+import { after } from "next/server";
+import { repairBounces } from "@/lib/outreach/bounces";
+import { intlLocale } from "@/lib/i18n/core";
+import { getLocale, getT } from "@/lib/i18n/server";
 import Link from "next/link";
+import { WhatWorks } from "@/components/dashboard/what-works";
+import { sentEmails } from "@/lib/data/insights";
 import { FlowDiagram } from "@/components/dashboard/flow-diagram";
 import { DashboardFilters } from "@/components/dashboard/filters";
 import { JobTitle } from "@/components/applications/job-title";
@@ -25,18 +31,22 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ period?: string; kind?: string }>;
 }) {
+  const t = await getT();
+  const dl = intlLocale(await getLocale());
   const user = await requireUser();
+  after(() => repairBounces(user.id));
   const sp = await searchParams;
   await sweepNoResponse(user.id);
   const period = (PERIODS.some((p) => p.key === sp.period) ? sp.period : "90d") as PeriodKey;
   const kind = (KINDS.includes(sp.kind as KindFilter) ? sp.kind : "all") as KindFilter;
 
-  const [apps, hidden, demo, steps, today] = await Promise.all([
+  const [apps, hidden, demo, steps, today, sent] = await Promise.all([
     loadApplications(user.id, period, kind),
     getHiddenWidgets(user.id),
     hasDemoData(user.id),
     getOnboarding(user.id),
     todayActions(user.id, new Date()),
+    sentEmails(user.id),
   ]);
   const onboardingDone = steps.filter((s) => !s.optional).every((s) => s.done);
   const stats = computeStats(apps);
@@ -51,8 +61,8 @@ export default async function DashboardPage({
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-1.5">Tableau de bord</p>
-          <h2 className="font-display text-3xl">Ta recherche en chiffres</h2>
+          <p className="eyebrow mb-1.5">{t("Tableau de bord")}</p>
+          <h2 className="font-display text-3xl">{t("Ta recherche en chiffres")}</h2>
         </div>
         <DashboardFilters period={period} kind={kind} />
       </div>
@@ -60,11 +70,11 @@ export default async function DashboardPage({
       {demo && (
         <div className="mb-8 flex items-center justify-between rounded-md bg-warning/10 px-4 py-2.5 text-sm">
           <span className="text-warning">
-            Données de démonstration affichées. Elles ne correspondent à aucune vraie candidature.
+            {t("Données de démonstration affichées. Elles ne correspondent à aucune vraie candidature.")}
           </span>
           <form action={clearDemoAction}>
-            <SubmitButton size="sm" variant="ghost" pendingLabel="Suppression…">
-              Supprimer la démo
+            <SubmitButton size="sm" variant="ghost" pendingLabel={t("Suppression…")}>
+              {t("Supprimer la démo")}
             </SubmitButton>
           </form>
         </div>
@@ -76,11 +86,46 @@ export default async function DashboardPage({
         <div className="space-y-12">
           {show("stats") && <StatRow stats={stats} />}
 
+          <div className="grid gap-12 lg:grid-cols-2">
+            {show("todo") && (
+              <section>
+                <h2 className="mb-3 text-sm font-medium">{t("Candidatures à finaliser")}</h2>
+                <List
+                  rows={toFinish.map((a) => ({
+                    id: a.id,
+                    main: <JobTitle title={a.title} />,
+                    sub: a.company,
+                    meta: t(STATUS_LABELS[a.status]),
+                  }))}
+                  empty={t("Rien à finaliser.")}
+                />
+              </section>
+            )}
+            {show("recent") && (
+              <section>
+                <h2 className="mb-3 text-sm font-medium">{t("Activité récente")}</h2>
+                <List
+                  rows={apps.slice(0, 6).map((a) => ({
+                    id: a.id,
+                    main: <JobTitle title={a.title} />,
+                    sub: a.company,
+                    meta: `${t(STATUS_LABELS[a.status])} · ${formatDate(a.date, dl)}`,
+                  }))}
+                  empty={t("Aucune activité.")}
+                />
+              </section>
+            )}
+          </div>
+
+          {show("works") && !demo && <WhatWorks rows={sent} />}
+
           {show("flow") && (
             <section>
               <div className="mb-4 flex items-baseline justify-between">
-                <h2 className="text-sm font-medium">Flux des candidatures</h2>
-                <p className="text-xs text-muted-foreground">Survole pour suivre un parcours · clique pour segmenter</p>
+                <h2 className="text-sm font-medium">{t("Flux des candidatures")}</h2>
+                <p className="text-xs text-muted-foreground">
+                  {t("Survole pour suivre un parcours · clique pour segmenter")}
+                </p>
               </div>
               {graph.nodes.length > 0 ? (
                 <FlowDiagram
@@ -97,41 +142,10 @@ export default async function DashboardPage({
                   }))}
                 />
               ) : (
-                <p className="text-sm text-muted-foreground">Aucune candidature envoyée sur cette période.</p>
+                <p className="text-sm text-muted-foreground">{t("Aucune candidature envoyée sur cette période.")}</p>
               )}
             </section>
           )}
-
-          <div className="grid gap-12 lg:grid-cols-2">
-            {show("todo") && (
-              <section>
-                <h2 className="mb-3 text-sm font-medium">Candidatures à finaliser</h2>
-                <List
-                  rows={toFinish.map((a) => ({
-                    id: a.id,
-                    main: <JobTitle title={a.title} />,
-                    sub: a.company,
-                    meta: STATUS_LABELS[a.status],
-                  }))}
-                  empty="Rien à finaliser."
-                />
-              </section>
-            )}
-            {show("recent") && (
-              <section>
-                <h2 className="mb-3 text-sm font-medium">Activité récente</h2>
-                <List
-                  rows={apps.slice(0, 6).map((a) => ({
-                    id: a.id,
-                    main: <JobTitle title={a.title} />,
-                    sub: a.company,
-                    meta: `${STATUS_LABELS[a.status]} · ${formatDate(a.date)}`,
-                  }))}
-                  empty="Aucune activité."
-                />
-              </section>
-            )}
-          </div>
         </div>
       )}
     </>
@@ -161,27 +175,29 @@ function List({
   );
 }
 
-function EmptyState({ hasDemo }: { hasDemo: boolean }) {
+async function EmptyState({ hasDemo }: { hasDemo: boolean }) {
+  const t = await getT();
   return (
     <div className="flex flex-col items-start gap-4 rounded-3xl bg-muted/50 p-8">
       <div>
-        <p className="text-sm font-medium">Aucune candidature sur cette période</p>
+        <p className="text-sm font-medium">{t("Aucune candidature sur cette période")}</p>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          Les statistiques et le diagramme se construisent uniquement à partir de tes vraies données. Ajoute ou importe
-          tes candidatures, ou charge un jeu de démonstration clairement identifié pour voir le rendu.
+          {t(
+            "Les statistiques et le diagramme se construisent uniquement à partir de tes vraies données. Ajoute ou importe tes candidatures, ou charge un jeu de démonstration clairement identifié pour voir le rendu.",
+          )}
         </p>
       </div>
       <div className="flex gap-2">
         {!hasDemo && (
           <form action={loadDemoAction}>
-            <SubmitButton pendingLabel="Chargement…">Charger des données de démonstration</SubmitButton>
+            <SubmitButton pendingLabel={t("Chargement…")}>{t("Charger des données de démonstration")}</SubmitButton>
           </form>
         )}
         <Link
           href="/settings"
           className="inline-flex h-9 items-center px-3 text-sm text-muted-foreground hover:text-foreground"
         >
-          Configurer les intégrations
+          {t("Configurer les intégrations")}
         </Link>
       </div>
     </div>

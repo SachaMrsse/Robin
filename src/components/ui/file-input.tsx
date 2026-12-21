@@ -1,14 +1,15 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Paperclip } from "lucide-react";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-/** Native file input, restyled: French label, chosen file name, same look as a secondary button. */
+/** Native file input, restyled: translated label, chosen file name, same look as a secondary button. */
 export function FileInput({
   name,
   accept,
-  label = "Choisir un fichier",
+  label: labelProp,
   required,
   className,
 }: {
@@ -18,6 +19,8 @@ export function FileInput({
   required?: boolean;
   className?: string;
 }) {
+  const t = useT();
+  const label = labelProp ?? t("Choisir un fichier");
   const ref = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<string | null>(null);
   return (
@@ -31,7 +34,7 @@ export function FileInput({
         {label}
       </button>
       <span className={cn("truncate text-sm", file ? "text-foreground" : "text-muted-foreground")}>
-        {file ?? "Aucun fichier choisi"}
+        {file ?? t("Aucun fichier choisi")}
       </span>
       <input
         ref={ref}

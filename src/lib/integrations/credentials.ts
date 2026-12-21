@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { getOwnerId } from "@/lib/auth/owner";
@@ -66,6 +67,7 @@ export interface IntegrationView {
 }
 
 export async function getIntegrationView(userId: string, def: IntegrationDefinition): Promise<IntegrationView> {
+  const t = await getT();
   const row = await findRow(userId, def.id);
   const resolved = def.available ? await resolveCredential(userId, def) : null;
   if (resolved?.unreadable) {
@@ -76,7 +78,7 @@ export async function getIntegrationView(userId: string, def: IntegrationDefinit
       secretHint: row?.secretHint ?? null,
       config: resolved.config,
       lastCheckedAt: row?.lastCheckedAt?.toISOString() ?? null,
-      lastMessage: "Clé illisible : ENCRYPTION_KEY a changé. Retire la clé puis saisis-la à nouveau.",
+      lastMessage: t("Clé illisible : ENCRYPTION_KEY a changé. Retire la clé puis saisis-la à nouveau."),
     };
   }
   const ready = resolved ? hasCredentials(def, resolved, Boolean(resolved.ownerAccess)) : false;
@@ -91,7 +93,7 @@ export async function getIntegrationView(userId: string, def: IntegrationDefinit
         secretHint: null,
         config: resolved?.config ?? {},
         lastCheckedAt: null,
-        lastMessage: `Détecté automatiquement sur cette machine (${version}).`,
+        lastMessage: t("Détecté automatiquement sur cette machine ({0}).", [version]),
       };
     }
   }
@@ -147,22 +149,23 @@ export async function recordVerification(userId: string, provider: string, resul
 }
 
 export async function verifyIntegration(userId: string, provider: string): Promise<VerifyResult> {
+  const t = await getT();
   const def = getIntegration(provider);
   if (!def?.available || !def.verify) {
-    return { status: "connection_error", message: "Intégration pas encore disponible." };
+    return { status: "connection_error", message: t("Intégration pas encore disponible.") };
   }
   const cred = await resolveCredential(userId, def);
   if (cred.unreadable) {
     const result: VerifyResult = {
       status: "connection_error",
-      message: "Clé illisible : ENCRYPTION_KEY a changé. Retire la clé puis saisis-la à nouveau.",
+      message: t("Clé illisible : ENCRYPTION_KEY a changé. Retire la clé puis saisis-la à nouveau."),
     };
     await recordVerification(userId, provider, result);
     return result;
   }
   if (!hasCredentials(def, cred, Boolean(cred.ownerAccess))) {
     const result: VerifyResult = def.requiresSecret
-      ? { status: "connection_error", message: "Aucune clé configurée." }
+      ? { status: "connection_error", message: t("Aucune clé configurée.") }
       : await def.verify(cred);
     await recordVerification(userId, provider, result);
     return result;

@@ -1,3 +1,5 @@
+import { intlLocale } from "@/lib/i18n/core";
+import { getLocale, getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { setStatusAction } from "@/app/(app)/applications/actions";
 import type { Status } from "@/lib/stats/funnel";
@@ -19,7 +21,7 @@ export interface AppItem extends SheetItem {
   contact: string | null;
 }
 
-const fmt = (d: Date | null) => (d ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—");
+const fmt = (d: Date | null, dl: string) => (d ? d.toLocaleDateString(dl, { day: "numeric", month: "short" }) : "—");
 
 /** Live conversations first, then offers, waiting (oldest first: closest to "no response"), to send, closed. */
 function sortApps<T extends { status: Status; appliedAt: Date | null }>(apps: T[]): T[] {
@@ -32,8 +34,10 @@ function sortApps<T extends { status: Status; appliedAt: Date | null }>(apps: T[
 }
 
 /** The plain list, one row per application. */
-export function ApplicationTable({ apps, showContact }: { apps: AppItem[]; showContact?: boolean }) {
-  const headers = ["Entreprise", "Poste", showContact ? "Contact" : "Source", "Envoyée", "Statut", ""];
+export async function ApplicationTable({ apps, showContact }: { apps: AppItem[]; showContact?: boolean }) {
+  const t = await getT();
+  const dl = intlLocale(await getLocale());
+  const headers = [t("Entreprise"), t("Poste"), showContact ? t("Contact") : "Source", t("Envoyée"), "Statut", ""];
   return (
     <div className={TABLE_SHELL}>
       <table className={TABLE}>
@@ -59,7 +63,7 @@ export function ApplicationTable({ apps, showContact }: { apps: AppItem[]; showC
                   ) : (
                     (a.company ?? "—")
                   )}
-                  {a.isDemo && <span className="text-xs font-normal text-warning">démo</span>}
+                  {a.isDemo && <span className="text-xs font-normal text-warning">{t("démo")}</span>}
                 </span>
               </td>
               <td className={TD}>
@@ -75,8 +79,10 @@ export function ApplicationTable({ apps, showContact }: { apps: AppItem[]; showC
                   }
                 />
               </td>
-              <td className={cn(TD, "text-muted-foreground")}>{(showContact ? a.contact : a.source) ?? "—"}</td>
-              <td className={cn(TD, "text-xs text-muted-foreground tabular-nums")}>{fmt(a.appliedAt)}</td>
+              <td className={cn(TD, "text-muted-foreground")}>
+                {(showContact ? a.contact : a.source && t(a.source)) ?? "—"}
+              </td>
+              <td className={cn(TD, "text-xs text-muted-foreground tabular-nums")}>{fmt(a.appliedAt, dl)}</td>
               <td className={TD}>
                 <StatusSelect id={a.id} status={a.status} action={setStatusAction} />
               </td>

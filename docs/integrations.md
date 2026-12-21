@@ -1,7 +1,7 @@
 # Integrations
 
 All integrations are optional and independent. Configure them in **Paramètres > Key & Connect**: one row per need
-(AI, web search, professional emails, mailbox, agents), and you pick a provider in each row.
+(AI, web search, professional emails, mailbox), and you pick a provider in each row.
 Statuses: Connecté, Non configuré, Non testé, Erreur de connexion, Identifiants invalides.
 
 ## AI: which one is used?
@@ -36,8 +36,8 @@ the card. OpenAI-compatible local servers (Ollama, vLLM) can be added, see
 ## Gmail (Google OAuth)
 
 The simplest mailbox: one click, no app password, and it can both create drafts and send the
-emails the user clicks "Envoyer" on. Scope: `gmail.compose`. The Boîte mail page asks once for
-`gmail.readonly` to show replies from your contacts and companies only (nothing else is read).
+emails the user clicks "Envoyer" on. Scopes: `gmail.compose`, and `gmail.readonly` so Suivi sees
+replies from the companies written to and the bounce notices of wrong addresses (nothing else is read).
 
 Whoever hosts Robin creates one OAuth client, once:
 
@@ -61,12 +61,12 @@ Gmail comes first when several mailboxes are connected.
 Microsoft refuses passwords for IMAP since September 2024, so Microsoft 365 mailboxes connect with
 "Se connecter avec Microsoft": OAuth 2.0 authorization code flow with PKCE, run on the server.
 
-- Delegated permissions only (the signed-in user's own mailbox): `User.Read`, `Mail.ReadWrite` (inbox and drafts),
+- Delegated permissions only (the signed-in user's own mailbox): `User.Read`, `Mail.ReadWrite` (drafts),
   `Mail.Send`, `offline_access`. No application permission, no access to other mailboxes.
 - The refresh token is encrypted (AES-256-GCM, `ENCRYPTION_KEY`) in `integration_credentials`. Access tokens exist
   only during a server request and are never sent to the browser.
 - `state` (bound to the signed-in user) and the PKCE verifier live in httpOnly cookies for 10 minutes, used once.
-- Nothing is sent without a click on "Envoyer" (Boîte mail, or a spontaneous application batch you started).
+- Nothing is sent without a click on "Envoyer" (Prospection, or a spontaneous application batch you started).
 - Incoming HTML is sanitized, remote images are hidden until asked, and the message is shown in a sandboxed iframe
   without scripts.
 
@@ -95,7 +95,7 @@ Microsoft refuses passwords for IMAP since September 2024, so Microsoft 365 mail
 
    Restart Robin (`pnpm dev`).
 
-6. In Robin: Paramètres > Key & Connect > Outlook > **Se connecter avec Microsoft**, or the Boîte mail page.
+6. In Robin: Paramètres > Key & Connect > Outlook > **Se connecter avec Microsoft**.
 
 ### Schools and companies that block apps
 
@@ -246,7 +246,3 @@ application in "En préparation". You send from your mail app, then set the stat
 
 CVs are stored on the server disk (`./storage`, git-ignored, or the `uploads` Docker volume). Back it up with the
 database.
-
-## OpenClaw
-
-See [openclaw/README.md](../openclaw/README.md).

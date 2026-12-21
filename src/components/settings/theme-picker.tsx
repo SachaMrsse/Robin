@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ const OPTIONS = [
 ];
 
 export function ThemePicker() {
+  const t = useT();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standard next-themes hydration guard
@@ -27,7 +29,7 @@ export function ThemePicker() {
             mounted && theme === o.key ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {o.label}
+          {t(o.label)}
         </button>
       ))}
     </div>

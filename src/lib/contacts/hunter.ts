@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import "server-only";
 
 // Hunter.io API v2 (https://hunter.io/api-documentation/v2).
@@ -14,6 +15,7 @@ export class HunterError extends Error {
 }
 
 async function call<T>(apiKey: string, path: string, params: Record<string, string | number | undefined>) {
+  const t = await getT();
   const url = new URL(`${BASE}/${path}`);
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
   // Key in a header, never in the URL (URLs end up in logs).
@@ -24,11 +26,11 @@ async function call<T>(apiKey: string, path: string, params: Record<string, stri
     const detail = json.errors?.[0]?.details;
     const msg =
       res.status === 401
-        ? "Hunter a refusé la clé."
+        ? t("Hunter a refusé la clé.")
         : res.status === 429
-          ? "Quota Hunter épuisé pour ce mois."
+          ? t("Quota Hunter épuisé pour ce mois.")
           : res.status === 403
-            ? "Trop de requêtes Hunter, réessaie dans une minute."
+            ? t("Trop de requêtes Hunter, réessaie dans une minute.")
             : `Hunter : ${detail ?? `HTTP ${res.status}`}`;
     throw new HunterError(msg, res.status);
   }

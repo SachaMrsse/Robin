@@ -1,3 +1,5 @@
+import type { Translate } from "@/lib/i18n/core";
+import { getT } from "@/lib/i18n/server";
 import { googleRedirectUri } from "@/lib/email/google";
 import { microsoftRedirectUri } from "@/lib/email/microsoft";
 import Link from "next/link";
@@ -28,7 +30,6 @@ const GROUPS: { title: string; need: string; ids: IntegrationId[] }[] = [
     need: "Reçoit les brouillons prêts à envoyer, avec ton CV.",
     ids: ["gmail", "outlook", "email"],
   },
-  { title: "Agents", need: "Fait travailler tes agents OpenClaw sur des listes entières.", ids: ["openclaw"] },
 ];
 
 // What each option asks for, in plain words, shown on its tile.
@@ -42,7 +43,6 @@ const NEEDS: Record<string, string> = {
   gmail: "ID client + secret Google",
   outlook: "Une app Microsoft",
   email: "Mot de passe d'application",
-  openclaw: "Le token du gateway",
 };
 
 // What the person should do next, in plain words, for a need.
@@ -50,19 +50,25 @@ function nextStep(
   title: string,
   items: { def: IntegrationDefinition; view: IntegrationView }[],
   OAUTH_READY: Record<string, boolean>,
+  t: Translate,
 ): { done: boolean; text: string } {
   const on = items.find((x) => x.view.status === "connected");
   if (on) {
-    const how = on.def.id === "claude-cli" ? " via ton abonnement, sans clé API" : "";
-    return { done: true, text: `${on.def.name} connecté${how}.` };
+    const text =
+      on.def.id === "claude-cli"
+        ? t("{0} connecté via ton abonnement, sans clé API.", [on.def.name])
+        : t("{0} connecté.", [on.def.name]);
+    return { done: true, text };
   }
   const refused = items.find((x) => x.view.status === "invalid_credentials");
   if (refused?.def.id === "email")
     return {
       done: false,
-      text: "L'ancienne connexion par mot de passe est refusée. Plus simple : choisis Gmail ci-dessous et suis les 4 étapes.",
+      text: t(
+        "L'ancienne connexion par mot de passe est refusée. Plus simple : choisis Gmail ci-dessous et suis les 4 étapes.",
+      ),
     };
-  if (refused) return { done: false, text: `${refused.def.name} : clé refusée, vérifie-la.` };
+  if (refused) return { done: false, text: t("{0} : clé refusée, vérifie-la.", [refused.def.name]) };
   const hints: Record<string, string> = {
     "Intelligence artificielle": "Colle une clé Anthropic, OpenAI ou Gemini.",
     "Recherche web": "Colle ta clé Exa (exa.ai).",
@@ -70,9 +76,8 @@ function nextStep(
     "Boîte mail": items.some((x) => x.def.oauth && OAUTH_READY[x.def.id])
       ? "Connecte Gmail ou Outlook en un clic."
       : "Gmail en un clic demande une app Google (étapes ci-dessous), sinon un mot de passe d'application.",
-    Agents: "Optionnel : colle le token de ton gateway OpenClaw.",
   };
-  return { done: false, text: hints[title] ?? "À connecter." };
+  return { done: false, text: t(hints[title] ?? "À connecter.") };
 }
 
 const DOT: Record<string, string> = {
@@ -100,6 +105,7 @@ export default async function ConnectionsPage({
 }: {
   searchParams: Promise<{ p?: string; err?: string }>;
 }) {
+  const t = await getT();
   const user = await requireUser();
   const { p: picked, err } = await searchParams;
   const cliVisible = claudeCliEnabled() && (await getOwnerId()) === user.id;
@@ -121,23 +127,27 @@ export default async function ConnectionsPage({
   return (
     <div className="max-w-4xl space-y-4">
       <p className="text-xs text-muted-foreground">
-        🔒 Tes clés sont chiffrées dans ta base, sur ton ordinateur : jamais dans le code ni sur GitHub. Une clé
-        enregistrée n&apos;est plus affichée, seulement ses 4 derniers caractères.
+        {t(
+          "🔒 Tes clés sont chiffrées dans ta base, sur ton ordinateur : jamais dans le code ni sur GitHub. Une clé enregistrée n'est plus affichée, seulement ses 4 derniers caractères.",
+        )}
       </p>
       {err && (
         <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
-          {(OAUTH_ERRORS[err] ?? `Connexion impossible : ${err}`).replace("{uri}", googleRedirectUri())}
+          {(OAUTH_ERRORS[err] ? t(OAUTH_ERRORS[err]) : t("Connexion impossible : {0}", [err])).replace(
+            "{uri}",
+            googleRedirectUri(),
+          )}
         </p>
       )}
       <Card className="p-5">
-        <p className="eyebrow">Où tu en es</p>
+        <p className="eyebrow">{t("Où tu en es")}</p>
         <ol className="mt-3 divide-y divide-border">
           {GROUPS.map((g, i) => {
             const items = g.ids.map((id) => byId.get(id)).filter((x) => x !== undefined);
             if (items.length === 0) return null;
-            const step = nextStep(g.title, items, OAUTH_READY);
+            const step = nextStep(g.title, items, OAUTH_READY, t);
             return (
-              <li key={g.title} className="flex items-center gap-3 py-2.5 text-sm">
+              <li key={g.title} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5 text-sm">
                 <span
                   className={cn(
                     "grid size-6 shrink-0 place-items-center rounded-full text-[11px]",
@@ -146,8 +156,13 @@ export default async function ConnectionsPage({
                 >
                   {step.done ? "✓" : i + 1}
                 </span>
-                <span className="w-44 shrink-0 font-medium">{g.title}</span>
-                <span className={cn("min-w-0 flex-1", step.done ? "text-muted-foreground" : "text-foreground")}>
+                <span className="font-medium sm:w-44 sm:shrink-0">{t(g.title)}</span>
+                <span
+                  className={cn(
+                    "min-w-0 basis-full pl-9 sm:basis-0 sm:flex-1 sm:pl-0",
+                    step.done ? "text-muted-foreground" : "text-foreground",
+                  )}
+                >
                   {step.text}
                 </span>
               </li>
@@ -165,14 +180,19 @@ export default async function ConnectionsPage({
           (picked ? undefined : items.find((x) => x.def.id === "gmail")) ??
           (picked ? undefined : items.length === 1 ? items[0] : undefined);
         const isAI = g.ids.includes("anthropic");
+        // Mailbox: Gmail first. Outlook and IMAP are there for people without Gmail, one click away.
+        const isMail = g.ids.includes("gmail");
+        const altOpen =
+          isMail && items.some((x) => x.def.id !== "gmail" && (x.def.id === picked || x.view.status === "connected"));
+        const tiles = isMail && !altOpen ? items.filter((x) => x.def.id === "gmail") : items;
         return (
           <Card key={g.title} className="p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-sm font-medium">{g.title}</h2>
-              <p className="text-xs text-muted-foreground">{g.need}</p>
+              <h2 className="text-sm font-medium">{t(g.title)}</h2>
+              <p className="text-xs text-muted-foreground">{t(g.need)}</p>
             </div>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {items.map(({ def, view }) => {
+              {tiles.map(({ def, view }) => {
                 const active = selected?.def.id === def.id;
                 const inUse = isAI && ai?.provider.id === def.id;
                 return (
@@ -188,37 +208,48 @@ export default async function ConnectionsPage({
                   >
                     <span className="flex items-center gap-2 text-sm font-medium">
                       <span className={cn("size-2 rounded-full", DOT[view.status])} />
-                      {def.name}
+                      {t(def.name)}
                       {def.id === "gmail" && view.status !== "connected" && (
                         <span className="ml-auto rounded-full bg-primary/12 px-1.5 py-px text-[10px] font-medium text-primary">
-                          Conseillé
+                          {t("Conseillé")}
                         </span>
                       )}
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                       {inUse
-                        ? "Utilisée par Robin"
+                        ? t("Utilisée par Robin")
                         : view.status === "connected"
-                          ? "Connecté"
+                          ? t("Connecté")
                           : view.status === "invalid_credentials"
-                            ? "Refusé, à refaire"
+                            ? t("Refusé, à refaire")
                             : def.oauth && !OAUTH_READY[def.id]
-                              ? "À configurer"
-                              : "Non connecté"}
+                              ? t("À configurer")
+                              : t("Non connecté")}
                     </span>
                     {view.status !== "connected" && NEEDS[def.id] && (
-                      <span className="mt-1 block text-[11px] text-muted-foreground/80">Il faut : {NEEDS[def.id]}</span>
+                      <span className="mt-1 block text-[11px] text-muted-foreground/80">
+                        {t("Il faut : {0}", [t(NEEDS[def.id])])}
+                      </span>
                     )}
                   </Link>
                 );
               })}
             </div>
+            {isMail && !altOpen && (
+              <Link
+                href="/settings?p=outlook"
+                scroll={false}
+                className="mt-3 inline-block text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              >
+                {t("Pas de Gmail ? Outlook ou une autre boîte")}
+              </Link>
+            )}
             {isAI && (
               <form
                 action={setAIPreferenceAction}
                 className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
               >
-                <label htmlFor="aiProvider">IA à utiliser :</label>
+                <label htmlFor="aiProvider">{t("IA à utiliser :")}</label>
                 <select
                   id="aiProvider"
                   name="aiProvider"
@@ -229,17 +260,17 @@ export default async function ConnectionsPage({
                   }
                   className="ui-select appearance-none pr-7 h-7 rounded-md border border-border bg-surface pl-2.5 text-xs text-foreground"
                 >
-                  <option value="auto">Automatique (la première connectée)</option>
+                  <option value="auto">{t("Automatique (la première connectée)")}</option>
                   {items
                     .filter(({ view }) => view.status === "connected")
                     .map(({ def }) => (
                       <option key={def.id} value={def.id}>
-                        {def.name}
+                        {t(def.name)}
                       </option>
                     ))}
                 </select>
                 <Button type="submit" size="sm" variant="ghost" className="h-7">
-                  Enregistrer
+                  {t("Enregistrer")}
                 </Button>
               </form>
             )}
@@ -249,23 +280,23 @@ export default async function ConnectionsPage({
                   id={selected.def.id}
                   name={selected.def.name}
                   category={selected.def.category}
-                  description={selected.def.description}
-                  capabilities={selected.def.capabilities}
+                  description={t(selected.def.description)}
+                  capabilities={selected.def.capabilities.map((c) => t(c))}
                   requiresSecret={selected.def.requiresSecret}
-                  secretLabel={selected.def.secretLabel}
-                  secretPlaceholder={selected.def.secretPlaceholder}
+                  secretLabel={selected.def.secretLabel && t(selected.def.secretLabel)}
+                  secretPlaceholder={selected.def.secretPlaceholder && t(selected.def.secretPlaceholder)}
                   fields={
                     selected.def.oauth
                       ? []
                       : selected.def.fields.map(({ key, label, placeholder, type }) => ({
                           key,
-                          label,
-                          placeholder,
+                          label: t(label),
+                          placeholder: t(placeholder),
                           type,
                         }))
                   }
-                  setup={selected.def.setup}
-                  costNote={selected.def.costNote}
+                  setup={selected.def.setup.map((s) => t(s))}
+                  costNote={selected.def.costNote && t(selected.def.costNote)}
                   available={selected.def.available}
                   availableInPhase={selected.def.availableInPhase}
                   oauth={

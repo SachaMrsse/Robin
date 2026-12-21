@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { ArrowRight, Check, Loader2, Shuffle } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
@@ -42,6 +43,7 @@ export function DiscoverPanel({ options }: { options: DiscoverOptions }) {
 }
 
 function Round({ options, onAgain }: { options: DiscoverOptions; onAgain: () => void }) {
+  const t = useT();
   const [source, setSource] = useState<"" | "hiring">("");
   const [state, action, pending] = useActionState(discoverAction, null);
   const [unpicked, setUnpicked] = useState<{ of: unknown; ids: Set<string> }>({ of: null, ids: new Set() });
@@ -64,15 +66,19 @@ function Round({ options, onAgain }: { options: DiscoverOptions; onAgain: () => 
     <div className="space-y-5">
       {empty && (
         <p className="rounded-xl bg-warning/10 px-4 py-3 text-sm">
-          Ton profil n&apos;a encore ni secteur, ni poste, ni lieu.{" "}
+          {t("Ton profil n'a encore ni secteur, ni poste, ni lieu.")}{" "}
           <Link href="/profile" className="font-medium underline underline-offset-2">
-            Complète-le
+            {t("Complète-le")}
           </Link>{" "}
-          pour que Robin sache où chercher.
+          {t("pour que Robin sache où chercher.")}
         </p>
       )}
       <form action={action} className="space-y-3">
-        <div className="inline-flex rounded-full bg-muted/70 p-1 text-sm" role="radiogroup" aria-label="Où chercher">
+        <div
+          className="inline-flex rounded-full bg-muted/70 p-1 text-sm"
+          role="radiogroup"
+          aria-label={t("Où chercher")}
+        >
           {(
             [
               ["", "Toutes les entreprises"],
@@ -96,63 +102,64 @@ function Round({ options, onAgain }: { options: DiscoverOptions; onAgain: () => 
         </div>
         <input type="hidden" name="source" value={source} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Field label="Secteur">
+          <Field label={t("Secteur")}>
             <Select name="sector" defaultValue="" className="w-full">
-              <option value="">Tous mes secteurs</option>
+              <option value="">{t("Tous mes secteurs")}</option>
               {options.sectors.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </Select>
           </Field>
-          <Field label="Poste visé">
+          <Field label={t("Poste visé")}>
             <Select name="role" defaultValue="" className="w-full">
-              <option value="">Tous mes postes</option>
+              <option value="">{t("Tous mes postes")}</option>
               {options.roles.map((r) => (
                 <option key={r}>{r}</option>
               ))}
             </Select>
           </Field>
-          <Field label="Lieu">
+          <Field label={t("Lieu")}>
             <Select name="place" defaultValue="" className="w-full">
-              <option value="">Tous mes lieux</option>
+              <option value="">{t("Tous mes lieux")}</option>
               {options.places.map((p) => (
                 <option key={p.value} value={p.value}>
-                  {p.label}
+                  {t(p.label)}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Taille">
+          <Field label={t("Taille")}>
             <Select name="size" defaultValue="" className="w-full">
               {SIZES.map((s) => (
                 <option key={s.value} value={s.value}>
-                  {s.label}
+                  {t(s.label)}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Résultats">
+          <Field label={t("Résultats")}>
             <Select name="n" defaultValue="10" className="w-full">
-              <option value="10">10 entreprises</option>
-              <option value="25">25 entreprises</option>
+              <option value="10">{t("10 entreprises")}</option>
+              <option value="25">{t("25 entreprises")}</option>
             </Select>
           </Field>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             name="keywords"
-            aria-label="Mot-clé (facultatif)"
-            placeholder="Mot-clé facultatif : climat, B2B, santé…"
+            aria-label={t("Mot-clé (facultatif)")}
+            placeholder={t("Mot-clé facultatif : climat, B2B, santé…")}
             className="min-w-60 flex-1"
           />
           <Button type="submit" variant="ink" disabled={pending || empty}>
             {pending ? <Loader2 className="size-4 animate-spin" /> : <Shuffle className="size-4" />}
-            {pending ? "Robin cherche…" : state ? "Relancer" : "Chercher"}
+            {pending ? "Robin cherche…" : state ? "Relancer" : t("Chercher")}
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Les choix viennent de ton profil. Laisse « Tous » et chaque recherche essaie une autre combinaison. Les
-          entreprises déjà dans ta liste sont écartées.
+          {t(
+            "Les choix viennent de ton profil. Laisse « Tous » et chaque recherche essaie une autre combinaison. Les entreprises déjà dans ta liste sont écartées.",
+          )}
         </p>
       </form>
 
@@ -190,7 +197,7 @@ function Round({ options, onAgain }: { options: DiscoverOptions; onAgain: () => 
                         onClick={(e) => e.stopPropagation()}
                         className="ml-1 text-xs text-muted-foreground hover:underline"
                       >
-                        {h.domain || "Voir l'offre"} ↗
+                        {h.domain || t("Voir l'offre")} ↗
                       </a>
                       {h.snippet && (
                         <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">{h.snippet}</span>
@@ -214,7 +221,7 @@ function Round({ options, onAgain }: { options: DiscoverOptions; onAgain: () => 
               }
             >
               {adding ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-              Ajouter à ma liste ({chosen.length})
+              {t("Ajouter à ma liste ({0})", [chosen.length])}
             </Button>
             <button
               type="button"
@@ -223,7 +230,7 @@ function Round({ options, onAgain }: { options: DiscoverOptions; onAgain: () => 
                 setUnpicked({ of: state, ids: off.size ? new Set() : new Set(hits.map((h) => h.domain || h.name)) })
               }
             >
-              {off.size ? "Tout cocher" : "Tout décocher"}
+              {off.size ? t("Tout cocher") : t("Tout décocher")}
             </button>
           </div>
         </>
@@ -232,22 +239,22 @@ function Round({ options, onAgain }: { options: DiscoverOptions; onAgain: () => 
       {added && (
         <div className="animate-pop rounded-2xl bg-primary/10 p-5 ring-1 ring-primary/30">
           <p className="font-medium">{added}</p>
-          <p className="mt-1 text-sm text-muted-foreground">Et maintenant ?</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("Et maintenant ?")}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href="/spontaneous?step=2"
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-foreground px-4 text-sm font-medium text-background hover:bg-foreground/85"
             >
-              Continuer : trouver les personnes <ArrowRight className="size-3.5" />
+              {t("Continuer : trouver les personnes")} <ArrowRight className="size-3.5" />
             </Link>
             <Button type="button" onClick={onAgain}>
-              Chercher encore
+              {t("Chercher encore")}
             </Button>
             <Link
               href="/spontaneous"
               className="inline-flex h-9 items-center rounded-full px-4 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              Terminer
+              {t("Terminer")}
             </Link>
           </div>
         </div>

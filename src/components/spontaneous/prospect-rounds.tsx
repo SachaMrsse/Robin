@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { ArrowRight, Check, X } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -28,14 +29,15 @@ function nextRound(d: RoundData) {
 }
 
 /** Overview: three cards, each opens its tour. The one with work waiting is in orange. */
-export function ProspectRounds({ d }: { d: RoundData }) {
+export async function ProspectRounds({ d }: { d: RoundData }) {
+  const t = await getT();
   const focus = nextRound(d);
   const units = [
-    `dans ta liste${d.core ? `, ${d.core} en Cœur` : ""}`,
-    `à compléter · ${d.people} personnes, ${d.emails} emails`,
-    `prêtes à écrire · ${d.sent} envoyée${d.sent > 1 ? "s" : ""}`,
+    t("dans ta liste{0}", [d.core ? t(", {0} en Cœur", [d.core]) : ""]),
+    t("à compléter · {0} personnes, {1} emails", [d.people, d.emails]),
+    t("prêtes à écrire · {0} envoyée{1}", [d.sent, d.sent > 1 ? "s" : ""]),
   ];
-  const cta = ["Chercher des entreprises", "Trouver les personnes", "Choisir à qui écrire"];
+  const cta = [t("Chercher des entreprises"), t("Trouver les personnes"), t("Choisir à qui écrire")];
   return (
     <ol className="stagger mb-8 grid gap-3 lg:grid-cols-3">
       {ROUNDS.map((r, i) => {
@@ -50,13 +52,13 @@ export function ProspectRounds({ d }: { d: RoundData }) {
               )}
             >
               <p className={cn("text-xs tracking-wider uppercase", on ? "opacity-75" : "text-muted-foreground")}>
-                Tour {r.n} · {r.title}
+                {t("Tour {0} · {1}", [r.n, t(r.title)])}
               </p>
               <p className="mt-3 flex items-baseline gap-2">
                 <span className="font-display text-5xl tabular-nums">{count(d, r.n)}</span>
                 <span className={cn("text-sm", on ? "opacity-80" : "text-muted-foreground")}>{units[i]}</span>
               </p>
-              <p className={cn("mt-2 text-sm", on ? "opacity-85" : "text-muted-foreground")}>{r.hint}</p>
+              <p className={cn("mt-2 text-sm", on ? "opacity-85" : "text-muted-foreground")}>{t(r.hint)}</p>
               <span
                 className={cn(
                   "mt-5 inline-flex h-9 w-fit items-center gap-1.5 rounded-full px-4 text-sm font-medium",
@@ -74,9 +76,10 @@ export function ProspectRounds({ d }: { d: RoundData }) {
 }
 
 /** Inside a tour: where you are, the other tours one click away, and a way out. */
-export function ProspectStepper({ step, d }: { step: 1 | 2 | 3; d: RoundData }) {
+export async function ProspectStepper({ step, d }: { step: 1 | 2 | 3; d: RoundData }) {
+  const t = await getT();
   return (
-    <nav aria-label="Tours de prospection" className="mb-6 flex items-center gap-2">
+    <nav aria-label={t("Tours de prospection")} className="mb-6 flex items-center gap-2">
       <ol className="flex flex-1 items-center gap-1.5 overflow-x-auto rounded-full bg-muted/70 p-1">
         {ROUNDS.map((r) => {
           const on = r.n === step;
@@ -99,7 +102,7 @@ export function ProspectStepper({ step, d }: { step: 1 | 2 | 3; d: RoundData }) 
                 >
                   {past ? <Check className="size-3" /> : r.n}
                 </span>
-                {r.title}
+                {t(r.title)}
                 <span className="text-xs text-muted-foreground tabular-nums">{count(d, r.n)}</span>
               </Link>
             </li>
@@ -108,8 +111,8 @@ export function ProspectStepper({ step, d }: { step: 1 | 2 | 3; d: RoundData }) 
       </ol>
       <Link
         href="/spontaneous"
-        title="Quitter le parcours"
-        aria-label="Quitter le parcours"
+        title={t("Quitter le parcours")}
+        aria-label={t("Quitter le parcours")}
         className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         <X className="size-4" />

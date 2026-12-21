@@ -1,5 +1,6 @@
 "use server";
 
+import { getT } from "@/lib/i18n/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
@@ -35,8 +36,9 @@ export interface ImportAnalysis {
 export type ImportResponse = ImportAnalysis | { ok: false; message: string };
 
 async function readForm(form: FormData) {
+  const t = await getT();
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) throw new Error("Choisis un fichier .xlsx ou .csv.");
+  if (!(file instanceof File) || file.size === 0) throw new Error(t("Choisis un fichier .xlsx ou .csv."));
   const rawSheets = form.get("sheets");
   const only = rawSheets
     ? z
@@ -110,37 +112,39 @@ const ContactSchema = z.object({
 export type ContactActionResult = { ok: boolean; message: string };
 
 export async function updateContactAction(input: z.input<typeof ContactSchema>): Promise<ContactActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const p = ContactSchema.safeParse(input);
   if (!p.success) {
     const field = String(p.error.issues[0]?.path[0] ?? "");
     const label: Record<string, string> = {
       fullName: "Nom requis",
-      email: "Email invalide",
-      linkedinUrl: "Lien LinkedIn invalide (https://…)",
+      email: t("Email invalide"),
+      linkedinUrl: t("Lien LinkedIn invalide (https://…)"),
     };
-    return { ok: false, message: label[field] ?? "Champ invalide." };
+    return { ok: false, message: label[field] ?? t("Champ invalide.") };
   }
   try {
     const { id, ...v } = p.data;
     const r = await updateContact(user.id, id, v);
     refreshContacts(r.companyId);
-    return { ok: true, message: "Enregistré." };
+    return { ok: true, message: t("Enregistré.") };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Erreur." };
+    return { ok: false, message: err instanceof Error ? err.message : t("Erreur.") };
   }
 }
 
 /** One person: LinkedIn, then email. `bulk` keeps Hunter for the Cœur companies. */
 export async function searchContactAction(id: string, bulk = false): Promise<ContactActionResult> {
+  const t = await getT();
   const user = await requireUser();
   try {
     const r = await searchContact(user.id, z.uuid().parse(id), { hunterCoreOnly: bulk });
     refreshContacts(r.companyId);
-    const parts = [r.found.length ? `Trouvé : ${r.found.join(", ")}` : "", r.missing.join(", ")].filter(Boolean);
-    return { ok: r.found.length > 0, message: parts.join(". ") || "Rien de nouveau." };
+    const parts = [r.found.length ? t("Trouvé : {0}", [r.found.join(", ")]) : "", r.missing.join(", ")].filter(Boolean);
+    return { ok: r.found.length > 0, message: parts.join(". ") || t("Rien de nouveau.") };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Erreur." };
+    return { ok: false, message: err instanceof Error ? err.message : t("Erreur.") };
   }
 }
 
@@ -154,6 +158,7 @@ const NewContact = ContactSchema.omit({ id: true, notes: true }).extend({ compan
 
 /** Adds a person from the Contacts page. The company is matched by name, or created. */
 export async function addContactFromListAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const p = NewContact.safeParse({
     fullName: form.get("fullName") ?? "",
@@ -164,7 +169,7 @@ export async function addContactFromListAction(_prev: ActionResult, form: FormDa
     linkedinUrl: form.get("linkedinUrl") ?? "",
     companyName: form.get("companyName") ?? "",
   });
-  if (!p.success) return { ok: false, message: "Nom requis, email et LinkedIn valides." };
+  if (!p.success) return { ok: false, message: t("Nom requis, email et LinkedIn valides.") };
   return attempt(async () => {
     const { companyName, ...v } = p.data;
     let companyId: string | null = null;
@@ -177,8 +182,8 @@ export async function addContactFromListAction(_prev: ActionResult, form: FormDa
       companyId = known?.id ?? (await upsertCompany(user.id, { name: companyName, source: "manuel" })).company.id;
     }
     const added = await addManualContact(user.id, companyId, v);
-    if (!added) throw new Error("Un contact a déjà cet email.");
+    if (!added) throw new Error(t("Un contact a déjà cet email."));
     refreshContacts(companyId);
-    return `${v.fullName} ajouté.`;
+    return t("{0} ajouté.", [v.fullName]);
   });
 }

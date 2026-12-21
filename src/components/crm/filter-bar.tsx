@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -40,12 +41,13 @@ export function FilterBar({
   total: number;
   onReset: () => void;
 }) {
+  const t = useT();
   const filtered = shown !== total;
   return (
     <div className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-56 flex-1 sm:max-w-sm">
-          <span className="sr-only">Rechercher</span>
+          <span className="sr-only">{t("Rechercher")}</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
@@ -58,7 +60,7 @@ export function FilterBar({
         {selects.map((s) => (
           <select
             key={s.label}
-            aria-label={s.label}
+            aria-label={t(s.label)}
             value={s.value}
             onChange={(e) => s.onChange(e.target.value)}
             className={cn(
@@ -66,28 +68,28 @@ export function FilterBar({
               s.value && "text-primary ring-primary/50",
             )}
           >
-            <option value="">{s.label}</option>
+            <option value="">{t(s.label)}</option>
             {s.options.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {t(o.label)}
               </option>
             ))}
           </select>
         ))}
         <p className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {filtered ? `${shown} sur ${total}` : `${total} au total`}
+          {filtered ? t("{0} sur {1}", [shown, total]) : t("{0} au total", [total])}
           {filtered && (
             <button
               type="button"
               onClick={onReset}
               className="ml-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-foreground hover:bg-muted"
             >
-              <X className="size-3" /> Tout afficher
+              <X className="size-3" /> {t("Tout afficher")}
             </button>
           )}
         </p>
       </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtres rapides">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Filtres rapides")}>
         {chips.map((c) => (
           <button
             key={c.key}
@@ -101,7 +103,7 @@ export function FilterBar({
                 : "bg-surface text-muted-foreground ring-1 ring-border/60 hover:text-foreground",
             )}
           >
-            {c.label}
+            {t(c.label)}
             <span className={cn("text-xs tabular-nums", active === c.key ? "opacity-80" : "opacity-60")}>
               {c.count}
             </span>
