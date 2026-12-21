@@ -55,7 +55,6 @@ export const en: Record<string, string> = {
   "{0} : adresse invalide.": "{0}: invalid address.",
   "{0} : clé refusée, vérifie-la.": "{0}: key refused, check it.",
   "{0} : URL invalide (http:// ou https://).": "{0}: invalid URL (http:// or https://).",
-  "{0} · seulement tes contacts{1}": "{0} · only your contacts{1}",
   "{0} (laisser vide pour garder)": "{0} (leave empty to keep)",
   "{0} / {1} envois": "{0} / {1} sent",
   "{0} / {1} faits": "{0} / {1} done",
@@ -77,8 +76,6 @@ export const en: Record<string, string> = {
   "{0} entreprise{1} que tu n'as pas encore{2}.": "{0} {0|company|companies} you don't have yet.",
   "{0} entreprise{1} suivie{2} ({3} nouvelle{4}).": "{0} {0|company|companies} followed ({3} new).",
   "{0} était déjà dans ta liste : suivie.": "{0} was already in your list: followed.",
-  "{0} image{1} masquée{2} : elles peuvent prévenir l'expéditeur que tu as ouvert le mail.":
-    "{0} {0|image|images} hidden: they can tell the sender you opened the email.",
   "{0} incomplets": "{0} incomplete",
   "{0} jours, elle passe dans Non.": "{0} days, it moves to No.",
   "{0} Ko": "{0} KB",
@@ -150,13 +147,10 @@ export const en: Record<string, string> = {
     "Address guessed from the company's format: check it before sending.",
   Affichage: "View",
   "Afficher les {0} réponses négatives": "Show the {0} negative replies",
-  "Afficher les images": "Show images",
   "Ajout…": "Adding…",
   "Ajouté : {0}": "Added: {0}",
   "Ajoute CLAUDE_CLI_ENABLED=true dans .env.local, puis relance Robin.":
     "Add CLAUDE_CLI_ENABLED=true to .env.local, then restart Robin.",
-  "Ajoute des contacts avec un email (Prospection, tour 2) : leurs réponses apparaîtront ici.":
-    "Add contacts with an email (Prospecting, round 2): their replies will show up here.",
   "Ajoute l'adresse du destinataire.": "Add the recipient's address.",
   "Ajoute le site web : l'analyse et la recherche de contacts en ont besoin.":
     "Add the website: the analysis and the contact search need it.",
@@ -195,7 +189,6 @@ export const en: Record<string, string> = {
   "Arrêt : {0}": "Stopped: {0}",
   Arrêter: "Stop",
   "Associés et fondateurs": "Partners and founders",
-  "Aucun contact à suivre": "No contacts to follow",
   "Aucun contact ne correspond.": "No contact matches.",
   "Aucun contact pour l'instant": "No contacts yet",
   "Aucun CV : ajoute-le dans Profil.": "No CV: add it in Profile.",
@@ -230,8 +223,6 @@ export const en: Record<string, string> = {
   "Autorisation expirée : reconnecte-toi avec Microsoft.": "Authorisation expired: sign in with Microsoft again.",
   "Autorisation Gmail expirée : reconnecte-toi avec Google dans Key & Connect.":
     "Gmail authorisation expired: sign in with Google again in Key & Connect.",
-  "Autorise Robin à lire tes réponses": "Let Robin read your replies",
-  "Autoriser avec Google": "Allow with Google",
   "Autres offres dans cette entreprise :": "Other offers at this company:",
   "aux bonnes personnes. Tout se passe dans": "to the right people. It all happens in",
   "Avec des contacts": "With contacts",
@@ -245,11 +236,7 @@ export const en: Record<string, string> = {
   "Bien démarrer": "Getting started",
   "Boîte connectée :": "Connected mailbox:",
   "Boîte de réception": "Inbox",
-  "Boîte de réception illisible.": "Unreadable inbox.",
-  "Boîte de réception vide": "Empty inbox",
   "Boîte mail": "Mailbox",
-  "Boîte mail · Gmail": "Mailbox · Gmail",
-  "Boîte mail · Outlook": "Mailbox · Outlook",
   Bonjour: "Hello",
   "Brouillon dans « {0} ».": 'Draft in "{0}".',
   "Brouillon de test créé dans « {0} ». Rien n'a été envoyé.": 'Test draft created in "{0}". Nothing was sent.',
@@ -294,8 +281,6 @@ export const en: Record<string, string> = {
   "Ce que tu cherches": "What you are looking for",
   "ce que tu cherches : type, période, durée (dans ton profil).":
     "what you are looking for: type, period, length (in your profile).",
-  "Ce serveur n'a pas encore d'application Microsoft Entra. {0} Suis docs/integrations.md, puis relance Robin.":
-    "This server has no Microsoft Entra application yet. {0} Follow docs/integrations.md, then restart Robin.",
   "Certaines écoles bloquent les applications externes : dans ce cas, utilise Gmail (ou MICROSOFT_TENANT_ID=common dans .env.local pour une adresse Outlook personnelle).":
     "Some schools block external applications: in that case use Gmail (or MICROSOFT_TENANT_ID=common in .env.local for a personal Outlook address).",
   "Césure (année de césure)": "Gap year",
@@ -306,7 +291,6 @@ export const en: Record<string, string> = {
   "Champ invalide.": "Invalid field.",
   "Changer de fichier": "Change file",
   "Changer la photo de profil": "Change the profile photo",
-  "Chargement de la boîte de réception…": "Loading the inbox…",
   "Chargement…": "Loading…",
   "Charger des données de démonstration": "Load demo data",
   "Chemin de fichier invalide.": "Invalid file path.",
@@ -392,8 +376,6 @@ export const en: Record<string, string> = {
   "Connecte ta boîte mail": "Connect your mailbox",
   "Connecte ta boîte mail (Gmail) dans Key & Connect avant de préparer des brouillons.":
     "Connect your mailbox (Gmail) in Key & Connect before preparing drafts.",
-  "Connecte ton compte Microsoft 365 (école ou entreprise) pour lire tes mails et répondre depuis Robin.":
-    "Connect your Microsoft 365 account (school or work) to read your emails and reply from Robin.",
   "Connecte une IA": "Connect an AI",
   "Connecte une IA dans Key & Connect.": "Connect an AI in Key & Connect.",
   "Connecté, mais aucun dossier Brouillons trouvé.": "Connected, but no Drafts folder found.",
@@ -408,7 +390,6 @@ export const en: Record<string, string> = {
   "Contact déjà connu.": "Contact already known.",
   "Contacts · Entreprises": "Contacts · Companies",
   "Contacts · Personnes": "Contacts · People",
-  "Contenu du message : {0}": "Message content: {0}",
   "Continuer : écrire ({0})": "Continue: write ({0})",
   "Continuer : trouver les personnes": "Continue: find the people",
   "Contour orange": "Orange outline",
@@ -435,7 +416,6 @@ export const en: Record<string, string> = {
   "Dans tes mails :": "In your emails:",
   "Date limite": "Deadline",
   De: "From",
-  "De :": "From:",
   "de l'entreprise, s'il est connu : gratuit.": "of the company, if known: free.",
   "De la liste d'entreprises au rappel dans ton Calendrier. Tout ce que fait Robin, et ce que ça coûte.":
     "From a list of companies to a reminder in your Calendar. Everything Robin does, and what it costs.",
@@ -459,8 +439,6 @@ export const en: Record<string, string> = {
   Désélectionner: "Deselect",
   Destinataire: "Recipient",
   "Destinataire (facultatif)": "Recipient (optional)",
-  "Destinataire invalide (une ou plusieurs adresses séparées par des virgules).":
-    "Invalid recipient (one or more addresses separated by commas).",
   "Destinataire, objet et texte requis.": "Recipient, subject and text required.",
   "Destinations possibles": "Possible destinations",
   "Détecté automatiquement sur cette machine ({0}).": "Detected automatically on this machine ({0}).",
@@ -527,8 +505,6 @@ export const en: Record<string, string> = {
   "Envoi un par un": "Send one by one",
   Envoyé: "Sent",
   "Envoyé à {0}.": "Sent to {0}.",
-  "Envoyé depuis ton compte Outlook, une copie reste dans tes éléments envoyés.":
-    "Sent from your Outlook account, a copy stays in your sent items.",
   Envoyée: "Sent",
   Envoyées: "Sent",
   "Envoyées cette semaine": "Sent this week",
@@ -562,7 +538,6 @@ export const en: Record<string, string> = {
   "Excel ou CSV. Les doublons sont détectés, les entreprises créées au passage.":
     "Excel or CSV. Duplicates are detected, companies are created along the way.",
   "existe, Robin en déduit le format": "exists, Robin infers the format",
-  "Expéditeur inconnu": "Unknown sender",
   "Expériences, projets, formation, avec les chiffres exacts. L'IA s'appuie dessus pour les CV, lettres et emails ciblés, sans relire ton PDF à chaque fois.":
     "Experience, projects, education, with exact numbers. The AI relies on it for targeted CVs, letters and emails, without rereading your PDF every time.",
   Exporter: "Export",
@@ -616,7 +591,6 @@ export const en: Record<string, string> = {
     "Heads of, directors, VPs of the field you aim for: they know whether they need someone.",
   Heure: "Time",
   Historique: "History",
-  "HTML (nettoyé)": "HTML (cleaned)",
   "Hunter a refusé la clé.": "Hunter refused the key.",
   "Hunter ce mois": "Hunter this month",
   "Hunter pour tes {0} Cœur, le format pour les autres":
@@ -633,8 +607,6 @@ export const en: Record<string, string> = {
   "Import…": "Importing…",
   "Importe tes contacts": "Import your contacts",
   "Importer un Excel": "Import an Excel file",
-  "Impossible de lire la boîte": "Cannot read the mailbox",
-  "Impossible de lire la boîte de réception": "Cannot read the inbox",
   Inconnu: "Unknown",
   "Indique au moins une entreprise, une offre ou une question.": "Enter at least a company, an offer or a question.",
   "Indique l'entreprise.": "Enter the company.",
@@ -724,7 +696,6 @@ export const en: Record<string, string> = {
     "Most complete first. {0} {0|person|people} to complete (LinkedIn or email).",
   "Les recruteurs et les associés de l'entreprise, retrouvés sur LinkedIn. L'email vient du format de l'entreprise, ou de Hunter si elle est en Cœur.":
     "The company's recruiters and partners, found on LinkedIn. The email comes from the company's format, or from Hunter if it is Core.",
-  "Les réponses de tes contacts": "Replies from your contacts",
   "Les statistiques et le diagramme se construisent uniquement à partir de tes vraies données. Ajoute ou importe tes candidatures, ou charge un jeu de démonstration clairement identifié pour voir le rendu.":
     "Stats and the diagram are built only from your real data. Add or import your applications, or load a clearly marked demo set to see how it looks.",
   "Lien de connexion expiré ou invalide. Relance « Se connecter avec Microsoft ».":
@@ -748,9 +719,7 @@ export const en: Record<string, string> = {
   "Marque tes Cœur pour Hunter": "Mark your Core companies for Hunter",
   "Masque ce qui ne t'est pas utile. Enregistré dans ton profil.": "Hide what you don't need. Saved in your profile.",
   "Me contacter par": "Contact me by",
-  "Message illisible": "Unreadable message",
   "Message introuvable (déplacé ou supprimé).": "Message not found (moved or deleted).",
-  "Message vide.": "Empty message.",
   "Mettre {0} au Cœur": "Mark {0} as Core",
   "Mettre à jour l'analyse": "Update the analysis",
   "Mettre au Cœur (autorise Hunter)": "Mark as Core (allows Hunter)",
@@ -790,8 +759,6 @@ export const en: Record<string, string> = {
   "Nom, poste, email, entreprise": "Name, role, email, company",
   "Nom, site, secteur, ville": "Name, website, sector, city",
   Non: "No",
-  "Non lu": "Unread",
-  "Non lues": "Unread",
   "Note (facultatif) : ce qu'ils ont dit, avec qui…": "Note (optional): what they said, with whom…",
   "Noté et ajouté à ton Calendrier.": "Noted and added to your Calendar.",
   "Noté. {0} Ouvre le fichier .ics à la place.": "Noted. {0} Open the .ics file instead.",
@@ -829,7 +796,6 @@ export const en: Record<string, string> = {
   Outils: "Tools",
   "Outlook et Microsoft 365 : Microsoft n'accepte plus les mots de passe en IMAP (connexion OAuth nécessaire, pas encore disponible). Préfère Gmail pour l'instant.":
     "Outlook and Microsoft 365: Microsoft no longer accepts passwords over IMAP (OAuth sign-in needed, not available yet). Prefer Gmail for now.",
-  "Outlook n'est pas connecté": "Outlook is not connected",
   Ouvre: "Open",
   "Ouvre l'": "Open the",
   "Ouvrir dans WhatsApp": "Open in WhatsApp",
@@ -844,7 +810,6 @@ export const en: Record<string, string> = {
   "Partners et fondateurs": "Partners and founders",
   "Pas de jeton de rafraîchissement (scope offline_access manquant).":
     "No refresh token (offline_access scope missing).",
-  "Pas encore de réponse": "No reply yet",
   "Pas encore parti": "Not sent yet",
   "Pas pour moi : {0}": "Not for me: {0}",
   "Pas pour moi : rangée dans les archives, pas supprimée": "Not for me: moved to the archives, not deleted",
@@ -877,9 +842,6 @@ export const en: Record<string, string> = {
   Plateforme: "Platform",
   "Plateforme (LinkedIn, WTTJ…)": "Platform (LinkedIn, WTTJ…)",
   "Plein orange": "Solid orange",
-  "Plus anciens": "Older",
-  "Plus aucun message": "No more messages",
-  "Plus récents": "Newer",
   "Plus tu as de contacts, plus l'export est utile :": "The more contacts you have, the more useful the export:",
   "Port IMAP : 993 (conseillé) ou 143.": "IMAP port: 993 (recommended) or 143.",
   Poste: "Role",
@@ -913,7 +875,6 @@ export const en: Record<string, string> = {
   Prénom: "First name",
   "Prénom Nom": "First Last",
   "prénom.initiale": "first.initial",
-  "prenom@entreprise.fr": "first@company.com",
   "Préparation des brouillons": "Preparing drafts",
   "Prépare-moi 8 questions d'entretien probables avec mes réponses.":
     "Give me 8 likely interview questions with my answers.",
@@ -1006,7 +967,6 @@ export const en: Record<string, string> = {
   "Retirer {0}": "Remove {0}",
   "Retirer {0} du Cœur": "Remove {0} from Core",
   Retour: "Back",
-  "Retour à la boîte": "Back to the inbox",
   "Rien à compléter ici": "Nothing to complete here",
   "Rien à finaliser.": "Nothing to finish.",
   "Rien aux archives pour l'instant": "Nothing archived yet",
@@ -1053,8 +1013,6 @@ export const en: Record<string, string> = {
   "Scale-up et fonds établis : Head of People ou associé.":
     "Scale-ups and established funds: Head of People or a partner.",
   "Scoop des offres": "Offer scoop",
-  "Scripts, formulaires et attributs dangereux sont retirés avant l'envoi.":
-    "Scripts, forms and dangerous attributes are removed before sending.",
   "Se déconnecter": "Sign out",
   "Secret client": "Client secret",
   "Secret client invalide (il commence en général par GOCSPX-).":
@@ -1074,8 +1032,6 @@ export const en: Record<string, string> = {
     "Only the owner of this Robin can paste the client ID and secret.",
   "Seul le propriétaire de ce Robin peut configurer l'app Google.":
     "Only the owner of this Robin can set up the Google app.",
-  "Seulement les mails de tes contacts et des entreprises de ta liste, chacun relié à son entreprise. Le reste de ta boîte n'apparaît jamais ici.":
-    "Only emails from your contacts and from the companies on your list, each linked to its company. The rest of your mailbox never shows up here.",
   "Seulement les offres publiées": "Posted offers only",
   "Seulement les spontanées": "Spontaneous only",
   "Si l'entreprise est dans tes contacts, Robin réutilise ce qu'il sait déjà d'elle.":
@@ -1117,10 +1073,6 @@ export const en: Record<string, string> = {
   "sur la carte :": "on the card:",
   "Survole pour suivre un parcours · clique pour segmenter": "Hover to follow a path · click to filter",
   Système: "System",
-  "Ta boîte {0} est connectée pour envoyer, pas encore pour lire. Accepte « Consulter vos e-mails » : Robin n'affichera que les mails de tes contacts et des entreprises de ta liste, jamais le reste.":
-    'Your mailbox {0} is connected to send, not yet to read. Accept "View your emails": Robin will only show emails from your contacts and the companies on your list, never the rest.',
-  "Ta boîte de réception Microsoft 365. Robin lit tes mails pour que tu suives les réponses, et n'envoie rien sans ton clic.":
-    "Your Microsoft 365 inbox. Robin reads your emails so you can follow replies, and sends nothing without your click.",
   "Ta boîte Gmail, connectée par Google en un clic : pas de mot de passe d'application. Robin prépare des brouillons, envoie seulement les mails sur lesquels tu cliques « Envoyer », et te montre les réponses de tes contacts.":
     'Your Gmail mailbox, connected through Google in one click: no app password. Robin prepares drafts, sends only the emails you click "Send" on, and shows you your contacts\' replies.',
   "Ta boîte mail pour préparer des brouillons de candidature et repérer les réponses. Robin n'envoie jamais rien.":
@@ -1128,8 +1080,6 @@ export const en: Record<string, string> = {
   "Ta boîte Microsoft 365 (école, entreprise), connectée par Microsoft. Robin lit ta boîte de réception, crée des brouillons et envoie seulement quand tu cliques sur Envoyer.":
     "Your Microsoft 365 mailbox (school, work), connected through Microsoft. Robin reads your inbox, creates drafts and sends only when you click Send.",
   "Ta recherche en chiffres": "Your search in numbers",
-  "Ta session Microsoft a expiré. Reconnecte-toi : rien n'est perdu.":
-    "Your Microsoft session expired. Sign in again: nothing is lost.",
   "ta signature, avec les moyens de contact que tu as cochés.": "your signature, with the contact options you ticked.",
   "Tableau de bord": "Dashboard",
   "Tâche en arrière-plan": "Background task",
@@ -1150,7 +1100,6 @@ export const en: Record<string, string> = {
   "Tes données restent sur ton serveur. Aucun compte externe n'est requis.":
     "Your data stays on your server. No external account is required.",
   "Tes entreprises": "Your companies",
-  "Tes réponses, au même endroit": "Your replies, in one place",
   Tester: "Test",
   Texte: "Text",
   "Texte de l'email": "Email text",
@@ -1187,7 +1136,6 @@ export const en: Record<string, string> = {
   "Tous mes secteurs": "All my sectors",
   Tout: "All",
   "Tout afficher": "Show all",
-  "Tout est lu": "All read",
   "Tout est traité pour ces filtres": "Everything is done for these filters",
   "Tout sélectionner": "Select all",
   "Tout suivre": "Follow all",
@@ -1274,10 +1222,6 @@ export const en: Record<string, string> = {
     "Add one with the button above, discover some in Prospecting, or click a company's star to follow it.",
   "Ajoute une personne ou importe la liste que tu as déjà (Excel ou CSV).":
     "Add a person or import the list you already have (Excel or CSV).",
-  "Répondre dans Gmail": "Reply in Gmail",
-  "Ouvrir dans Outlook": "Open in Outlook",
-  "Tu es arrivé au bout de ta boîte de réception.": "You reached the end of your inbox.",
-  "Aucun mail reçu pour l'instant.": "No email received yet.",
   "Enregistrer le profil": "Save the profile",
   Indifférente: "Any",
   "Sans objet": "Not applicable",
@@ -1340,11 +1284,7 @@ export const en: Record<string, string> = {
   "Rien n'attend d'être écrit. Trouve de nouvelles personnes dans Prospection.":
     "Nothing is waiting to be written. Find new people in Prospecting.",
   Envoyer: "Send",
-  "Se reconnecter avec Microsoft": "Sign in with Microsoft again",
   "Se connecter avec Microsoft": "Sign in with Microsoft",
-  "Aucun mail non lu de tes contacts.": "No unread email from your contacts.",
-  "Aucun mail de tes contacts ou de tes entreprises pour l'instant.":
-    "No email from your contacts or your companies yet.",
   "Recherche…": "Searching…",
   "Rien ne correspond.": "Nothing matches.",
   "Changer la photo": "Change the photo",
@@ -1461,7 +1401,6 @@ export const en: Record<string, string> = {
   "Connecte {0}": "Connect {0}",
   "Nouveau mail de l'entreprise": "New mail from the company",
   "Pas de Gmail ? Outlook ou une autre boîte": "No Gmail? Outlook or another mailbox",
-  "{0} expéditeurs suivis": "{0} senders tracked",
   "Mail introuvable.": "Mail not found.",
   "Lecture impossible.": "Could not read it.",
   "« Je recherche actuellement {0}. »": "“I am currently looking for {0}.”",
@@ -1528,4 +1467,28 @@ export const en: Record<string, string> = {
     "on Home, the answer rate by kind of person and sector, and tips drawn from your own emails.",
   "Ouvrir le menu": "Open the menu",
   "Fermer le menu": "Close the menu",
+  "Les rejets": "Bounces",
+  " : une adresse refusée par le serveur écarte son format pour toute l'entreprise, une adresse livrée sans rejet devient fiable.":
+    ": an address the server refuses rules its format out for the whole company, an address delivered without a bounce becomes trusted.",
+  "Aucun nom d'entreprise trouvé dans ce texte.": "No company name found in this text.",
+  "{0} entreprise{1} suivie{2} ({3} nouvelle{4}). Le tour 2 te les propose.":
+    "{0} {0|company|companies} followed ({3} new). Round 2 suggests them.",
+  "coller une liste": "paste a list",
+  "Coller une liste": "Paste a list",
+  "Ajouter la liste": "Add the list",
+  "Copie un classement, une liste boursière ou une base de start-ups, colle tout : Robin garde les noms d'entreprises, les suit, et le tour 2 te les propose.":
+    "Copy a ranking, a stock list or a startup database and paste it all: Robin keeps the company names, follows them, and round 2 suggests them.",
+  "Une entreprise par ligne, ou un copier-coller brut d'une page.": "One company per line, or a raw copy of a page.",
+  "Liste d'entreprises": "List of companies",
+  "Pays : non précisé": "Country: not set",
+  "Secteur : non précisé": "Sector: not set",
+  "Adresses devinées": "Guessed addresses",
+  "Vérifier avec Hunter juste avant l'envoi": "Check with Hunter right before sending",
+  "0,5 crédit par adresse devinée. Si elle est refusée, Robin essaie le format suivant (3 essais au plus). 5 crédits restent toujours gardés pour les entreprises Cœur.":
+    "0.5 credit per guessed address. If it is refused, Robin tries the next format (3 tries at most). 5 credits are always kept for Core companies.",
+  "Le domaine {0} ne reçoit pas d'emails : corrige le site de l'entreprise.":
+    "The domain {0} does not receive email: fix the company's website.",
+  "Aucune adresse valide trouvée pour {0}.": "No valid address found for {0}.",
+  "Avant qu'un mail parte, Robin vérifie que le domaine reçoit des emails (gratuit) et, si l'option est active (Paramètres, Prospection), fait confirmer une adresse supposée par Hunter (0,5 crédit). Une adresse refusée écarte son format pour toute l'entreprise ; une adresse livrée sans rejet devient fiable.":
+    "Before an email leaves, Robin checks that the domain receives email (free) and, when the option is on (Settings, Prospecting), has Hunter confirm a guessed address (0.5 credit). A refused address rules its format out for the whole company; an address delivered without a bounce becomes trusted.",
 };

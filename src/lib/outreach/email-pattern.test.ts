@@ -50,3 +50,23 @@ describe("patternFromText", () => {
     expect(patternFromText("info@acme.com jobs@acme.com", "acme.com")).toBeNull();
   });
 });
+
+import { nameParts } from "./email-pattern";
+
+describe("nameParts", () => {
+  it("drops nicknames, titles and credentials", () => {
+    expect(nameParts("Harkishan Singh (Harry)")).toEqual({ first: "harkishan", last: "singh" });
+    expect(nameParts("Dr Jane Doe, MBA")).toEqual({ first: "jane", last: "doe" });
+    expect(nameParts("Paul Ma")).toEqual({ first: "paul", last: "ma" });
+  });
+  it("gives nothing when the last name is an initial", () => {
+    expect(nameParts("Ebony H.")).toBeNull();
+  });
+});
+
+describe("patternFromText evidence", () => {
+  it("never decides on one bare address", () => {
+    expect(patternFromText("write to sam.lee@acme.com", "acme.com")).toBeNull();
+    expect(patternFromText("sam.lee@acme.com sam.lee@acme.com", "acme.com")).toBeNull();
+  });
+});

@@ -1,10 +1,11 @@
 import { intlLocale } from "@/lib/i18n/core";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { eq } from "drizzle-orm";
-import { ArrowRight, Plus, Upload } from "lucide-react";
+import { ArrowRight, ClipboardList, Plus, Upload } from "lucide-react";
 import { addCompanyAction } from "@/app/(app)/companies/actions";
 import { ActionForm } from "@/components/ui/action-form";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
+import { pasteCompaniesAction } from "./actions";
 import Link from "next/link";
 import { PanelToolbar } from "@/components/ui/panel-toolbar";
 import { latestBatch } from "@/lib/outreach/batch";
@@ -27,6 +28,7 @@ import { db, schema } from "@/lib/db";
 import { matchesFilters, stageOf, type TargetFilters as Filters } from "@/lib/outreach/targets";
 import { ProspectRounds, ProspectStepper, type RoundData } from "@/components/spontaneous/prospect-rounds";
 import { profilePlaces } from "@/lib/geo/places";
+import { COUNTRIES } from "@/lib/geo/countries";
 import { hunterBudget } from "@/lib/outreach/contacts";
 import { TIERS } from "@/lib/outreach/tiers";
 
@@ -64,6 +66,10 @@ export default async function SpontaneousPage({ searchParams }: { searchParams: 
     latestBatch(user.id) as Promise<BatchView | null>,
     hunterBudget(user.id),
   ]);
+  // Pasted lists only take a country of the profile, like every other search.
+  const profileCountries = COUNTRIES.filter((c) =>
+    profilePlaces(profile?.targetLocations ?? []).some((p) => p.value === `country:${c.id}`),
+  );
 
   const filters: Filters = {
     show: (SHOWS as readonly string[]).includes(sp.show ?? "") ? (sp.show as Filters["show"]) : undefined,
@@ -159,6 +165,10 @@ export default async function SpontaneousPage({ searchParams }: { searchParams: 
             {t("Importer un Excel")}
           </Link>{" "}
           {t("ou")}{" "}
+          <Link href="/spontaneous?panel=paste#outils" className="underline underline-offset-2 hover:text-foreground">
+            {t("coller une liste")}
+          </Link>
+          {", "}
           <Link href="/spontaneous?panel=add#outils" className="underline underline-offset-2 hover:text-foreground">
             {t("ajouter une entreprise à la main")}
           </Link>
@@ -295,7 +305,7 @@ export default async function SpontaneousPage({ searchParams }: { searchParams: 
 
       <div id="outils" className="scroll-mt-6" />
       <PanelToolbar
-        initial={sp.panel === "import" ? "import" : sp.panel === "add" ? "add" : undefined}
+        initial={sp.panel === "import" || sp.panel === "add" || sp.panel === "paste" ? sp.panel : undefined}
         aside={<ExportLink type="all" />}
         panels={[
           {
@@ -308,6 +318,44 @@ export default async function SpontaneousPage({ searchParams }: { searchParams: 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input name="name" placeholder={t("Nom")} aria-label={t("Nom")} required />
                   <Input name="website" placeholder={t("Site web (ex. mistral.ai)")} aria-label={t("Site web")} />
+                </div>
+              </ActionForm>
+            ),
+          },
+          {
+            id: "paste",
+            label: t("Coller une liste"),
+            icon: <ClipboardList className="size-4" />,
+            hint: t(
+              "Copie un classement, une liste boursière ou une base de start-ups, colle tout : Robin garde les noms d'entreprises, les suit, et le tour 2 te les propose.",
+            ),
+            content: (
+              <ActionForm action={pasteCompaniesAction} submit={t("Ajouter la liste")} pendingLabel={t("Lecture…")}>
+                <textarea
+                  name="list"
+                  required
+                  rows={7}
+                  placeholder={t("Une entreprise par ligne, ou un copier-coller brut d'une page.")}
+                  aria-label={t("Liste d'entreprises")}
+                  className="w-full rounded-2xl border border-border bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-primary"
+                />
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <Select name="country" defaultValue="" aria-label={t("Pays")}>
+                    <option value="">{t("Pays : non précisé")}</option>
+                    {profileCountries.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {t(c.label)}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select name="sector" defaultValue="" aria-label={t("Secteur")}>
+                    <option value="">{t("Secteur : non précisé")}</option>
+                    {(profile?.targetSectors ?? []).map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
               </ActionForm>
             ),

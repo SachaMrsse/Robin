@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bouncedAddresses, nextGuess, rejectedFromNotes } from "./bounce";
+import { badFormats, bouncedAddresses, nextGuess, rejectedFromNotes } from "./bounce";
 
 describe("bouncedAddresses", () => {
   it("prefers the X-Failed-Recipients header", () => {
@@ -33,5 +33,13 @@ describe("nextGuess", () => {
 describe("rejectedFromNotes", () => {
   it("reads the rejected addresses back", () => {
     expect(rejectedFromNotes("Hello\nAdresse rejetée le 20/12/2026 : Tim@acme.com")).toEqual(["tim@acme.com"]);
+  });
+});
+
+describe("formats a company refused", () => {
+  it("reads them from the tags and skips them", () => {
+    const bad = badFormats(["enrich-tried", "bad-format:{first}", "bad-format:{first}.{last}"]);
+    expect(bad).toEqual(["{first}", "{first}.{last}"]);
+    expect(nextGuess("Tim Petersen", "acme.com", [], bad)).toBe("tpetersen@acme.com");
   });
 });

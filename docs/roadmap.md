@@ -6,7 +6,7 @@
 | 2. Tracking   | Applications CRUD, drag and drop pipeline, table, contacts and companies CRM, Excel/CSV import and export    | Done  |
 | 3. Discovery  | Exa company and job search, company enrichment, decision-maker and email discovery (Hunter) with confidence  | Done  |
 | 4. Outreach   | Personalized emails from your CV, background batches (find, draft, send), Gmail / Outlook / IMAP, follow-ups | Done  |
-| 5. Mailbox    | Inbox filtered to your contacts, best-time scheduling, reply detection and AI sorting, follow-ups in thread  | Done  |
+| 5. Mailbox    | Best-time scheduling, reply and bounce detection, AI sorting, follow-ups in thread, checks before sending    | Done  |
 | 6. Assistant  | Writing assistant (targeted CV, cover letter, form answers, cold email)                                      | Done  |
 | 7. Growth     | CV analysis, LinkedIn, goals                                                                                 | Later |
 | 9. Insights   | Answer rate by person, sector, day and country; tips; winning subjects shown to the AI                       | Done  |

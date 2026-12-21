@@ -14,10 +14,21 @@ export function bouncedAddresses(failedHeader: string, text: string): string[] {
 /** Most common formats first: what to try after a guessed address bounced. */
 const FALLBACKS: Pattern[] = ["{first}.{last}", "{first}", "{f}{last}", "{first}{last}", "{f}.{last}"];
 
-/** The next guess for this person that was not already rejected, or null when none is left. */
-export function nextGuess(fullName: string, domain: string, rejected: string[]): string | null {
+/** Company tag that remembers a format the mail server refused ("bad-format:{first}"). */
+export const BAD_FORMAT = "bad-format:";
+
+/** The formats a company's mail server already refused, read from its tags. */
+export function badFormats(tags: string[]): Pattern[] {
+  return tags.filter((x) => x.startsWith(BAD_FORMAT)).map((x) => x.slice(BAD_FORMAT.length));
+}
+
+/**
+ * The next guess for this person: not already rejected, and not in a format the company's
+ * server refused for a colleague. Null when none is left.
+ */
+export function nextGuess(fullName: string, domain: string, rejected: string[], bad: Pattern[] = []): string | null {
   const tried = new Set(rejected.map((a) => a.toLowerCase()));
-  for (const p of FALLBACKS) {
+  for (const p of FALLBACKS.filter((x) => !bad.includes(x))) {
     const email = applyPattern(p, fullName, domain);
     if (email && !tried.has(email)) return email;
   }

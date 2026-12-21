@@ -10,7 +10,17 @@ import { Input } from "@/components/ui/input";
 import { PEOPLE_TARGETS, type PeopleTarget } from "@/lib/outreach/lookup-plan";
 import { cn } from "@/lib/utils";
 
-export function ProspectingForm({ people, calendar, mac }: { people: PeopleTarget[]; calendar: string; mac: boolean }) {
+export function ProspectingForm({
+  people,
+  calendar,
+  mac,
+  verify,
+}: {
+  people: PeopleTarget[];
+  calendar: string;
+  mac: boolean;
+  verify: boolean;
+}) {
   const t = useT();
   const [state, action, pending] = useActionState(saveProspectingAction, null);
   const people_ = useRef<HTMLDivElement>(null);
@@ -67,6 +77,21 @@ export function ProspectingForm({ people, calendar, mac }: { people: PeopleTarge
               </label>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="text-sm font-medium">{t("Adresses devinées")}</legend>
+          <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl bg-muted/60 p-4">
+            <input type="checkbox" name="verify" defaultChecked={verify} className="mt-0.5 size-4 accent-primary" />
+            <span>
+              <span className="block text-sm font-medium">{t("Vérifier avec Hunter juste avant l'envoi")}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                {t(
+                  "0,5 crédit par adresse devinée. Si elle est refusée, Robin essaie le format suivant (3 essais au plus). 5 crédits restent toujours gardés pour les entreprises Cœur.",
+                )}
+              </span>
+            </span>
+          </label>
         </fieldset>
 
         <fieldset>

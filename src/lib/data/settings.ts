@@ -97,6 +97,19 @@ export async function setPeopleTargets(userId: string, targets: PeopleTarget[]) 
     .onConflictDoUpdate({ target: schema.userSettings.userId, set: { preferences } });
 }
 
+/** Whether a guessed address is checked with Hunter right before an email leaves (on by default). */
+export async function getVerifyGuessed(userId: string): Promise<boolean> {
+  return (await readPreferences(userId)).verifyGuessed !== false;
+}
+
+export async function setVerifyGuessed(userId: string, on: boolean) {
+  const preferences = { ...(await readPreferences(userId)), verifyGuessed: on };
+  await db
+    .insert(schema.userSettings)
+    .values({ userId, preferences })
+    .onConflictDoUpdate({ target: schema.userSettings.userId, set: { preferences } });
+}
+
 /** Name of the calendar (in the Mac's Calendar app) that receives follow-ups and calls. */
 export async function getCalendarName(userId: string): Promise<string> {
   const saved = (await readPreferences(userId)).calendarName;

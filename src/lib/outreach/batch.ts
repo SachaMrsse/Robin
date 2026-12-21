@@ -40,6 +40,8 @@ export interface BatchProgress {
   partial?: number;
   current: string | null;
   log: BatchLine[];
+  /** Last time the process running it saved progress (ms): a fresh one is alive somewhere. */
+  beat?: number;
 }
 
 /** Applications past these were already sent or answered: never write to them again in a batch. */
@@ -303,6 +305,7 @@ async function processOne(userId: string, kind: BatchKind, companyId: string): P
 }
 
 async function save(id: string, progress: BatchProgress, end?: { status: string; error?: string }) {
+  progress.beat = Date.now();
   await db
     .update(agentRuns)
     .set({ output: progress, ...(end ? { status: end.status, error: end.error ?? null, finishedAt: new Date() } : {}) })
@@ -318,8 +321,15 @@ async function stillRunning(id: string) {
 // cut by a restart: the next page load resumes it where it stopped.
 const live: Set<string> = ((globalThis as { __carinBatches?: Set<string> }).__carinBatches ??= new Set());
 
-export function isLive(runId: string) {
-  return live.has(runId);
+/** A company can take a few minutes (several searches): silent longer than this, a batch was cut. */
+const BEAT_TIMEOUT_MS = 5 * 60_000;
+
+/**
+ * True when the batch runs in this process, or saved progress recently in another one (a second
+ * server, a script): it must not be resumed twice.
+ */
+export function isLive(runId: string, progress?: BatchProgress) {
+  return live.has(runId) || Date.now() - (progress?.beat ?? 0) < BEAT_TIMEOUT_MS;
 }
 
 /** Runs the batch to the end. Called after the response is sent; progress is saved after each company. */

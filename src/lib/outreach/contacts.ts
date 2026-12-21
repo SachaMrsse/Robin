@@ -50,7 +50,7 @@ const TEAM_PER_COMPANY = 12;
  * 1 Exa search, read without AI when the page is a plain list, by the AI otherwise. Any address
  * shown on the page teaches the email format. Tried once per company.
  */
-export async function readTeamPage(userId: string, exaKey: string, companyId: string, targets: PeopleTarget[]) {
+async function readTeamPage(userId: string, exaKey: string, companyId: string, targets: PeopleTarget[]) {
   const company = await getCompany(userId, companyId);
   if (!company?.domain || company.tags.includes("team-page-tried")) return { created: 0, url: null, hint: null };
   await db

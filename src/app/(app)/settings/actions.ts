@@ -12,6 +12,7 @@ import { addResume, deleteResume } from "@/lib/data/resumes";
 import {
   setAIPreference,
   setCalendarName,
+  setVerifyGuessed,
   setHiddenWidgets,
   setOutreachSettings,
   setPeopleTargets,
@@ -190,6 +191,7 @@ export async function saveProspectingAction(_prev: ActionResult | null, form: Fo
   if (!calendar.success) return { ok: false, message: t("Nom de calendrier trop long.") };
   await setPeopleTargets(user.id, people);
   await setCalendarName(user.id, calendar.data);
+  await setVerifyGuessed(user.id, form.get("verify") === "on");
   revalidatePath("/settings", "layout");
   return { ok: true, message: t("Enregistré.") };
 }

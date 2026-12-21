@@ -5,7 +5,7 @@ import type { VerifyResult } from "@/lib/integrations/types";
 import type { DraftInput } from "./imap";
 
 // Gmail through Google OAuth 2.0: no app password needed. Scope gmail.compose lets Robin create
-// drafts and send the emails the user clicks "Envoyer" on; gmail.readonly lets the Boîte mail page
+// drafts and send the emails the user clicks "Envoyer" on; gmail.readonly lets Suivi
 // list replies, filtered to the user's own contacts and companies (see gmail-inbox.ts).
 //
 // Each self-hosted instance creates its own OAuth client in Google Cloud. Its id and secret come
@@ -15,7 +15,7 @@ import type { DraftInput } from "./imap";
 const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN = "https://oauth2.googleapis.com/token";
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
-// compose: drafts and sends. readonly: lets the Boîte mail page show replies from your contacts.
+// compose: drafts and sends. readonly: lets Suivi see replies and bounces from the companies written to.
 const GOOGLE_SCOPES = "https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/gmail.readonly";
 
 export interface GoogleClient {

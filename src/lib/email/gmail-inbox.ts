@@ -12,7 +12,6 @@ import { googleAccess } from "./google";
 
 const GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
-const PAGE_SIZE = 20;
 const EXPIRED = "Autorisation Gmail expirée : reconnecte-toi avec Google dans Key & Connect.";
 
 // Webmail domains: a contact at gmail.com does not make every gmail.com sender relevant.
@@ -36,21 +35,8 @@ const FREE_MAIL = new Set([
   "protonmail.com",
 ]);
 
-interface TrackedMail {
-  id: string;
-  threadId: string;
-  subject: string;
-  snippet: string;
-  fromName: string;
-  fromAddress: string;
-  receivedAt: string;
-  unread: boolean;
-  company: { id: string; name: string } | null;
-  contact: { id: string; name: string } | null;
-}
-
 /** Gmail connected, and with the read permission (older connections only had "compose"). */
-export async function gmailInboxState(userId: string): Promise<"ready" | "missing" | "needs_read"> {
+async function gmailInboxState(userId: string): Promise<"ready" | "missing" | "needs_read"> {
   const c = await resolveCredential(userId, getIntegration("gmail")!);
   if (!c.secret || c.source !== "user") return "missing";
   // The granted scopes are stored next to the token, outside the integration's form fields.
@@ -135,50 +121,6 @@ function parseFrom(raw: string) {
   const m = raw.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
   const address = (m ? m[2] : raw).trim().toLowerCase();
   return { name: (m?.[1] ?? "").trim() || address, address };
-}
-
-/** One page of tracked mail, newest first. `pageToken` comes from the previous page. */
-export async function listTrackedMail(userId: string, opts: { pageToken?: string; unread?: boolean } = {}) {
-  const t = await getT();
-  const { byEmail, byDomain, terms } = await trackedSenders(userId);
-  if (terms.length === 0) return { items: [] as TrackedMail[], next: null as string | null, tracked: 0 };
-  const q = `from:(${terms.join(" OR ")}) -in:sent -in:drafts -in:spam -in:trash${opts.unread ? " is:unread" : ""}`;
-  return withGmail(userId, async (token) => {
-    const params = new URLSearchParams({ q, maxResults: String(PAGE_SIZE) });
-    if (opts.pageToken) params.set("pageToken", opts.pageToken);
-    const list = await gmailGet<{ messages?: { id: string }[]; nextPageToken?: string }>(token, `/messages?${params}`);
-    const items = await Promise.all(
-      (list.messages ?? []).map(async ({ id }) => {
-        const m = await gmailGet<{
-          id: string;
-          threadId: string;
-          snippet: string;
-          internalDate: string;
-          labelIds?: string[];
-          payload: { headers: { name: string; value: string }[] };
-        }>(token, `/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`);
-        const from = parseFrom(header(m.payload.headers, "From"));
-        const contact = byEmail.get(from.address);
-        const company =
-          contact?.companyId != null
-            ? { id: contact.companyId, name: contact.companyName! }
-            : (byDomain.get(from.address.split("@")[1] ?? "") ?? null);
-        return {
-          id: m.id,
-          threadId: m.threadId,
-          subject: header(m.payload.headers, "Subject").trim() || t("(sans objet)"),
-          snippet: decodeEntities(m.snippet ?? ""),
-          fromName: contact?.contactName ?? from.name,
-          fromAddress: from.address,
-          receivedAt: new Date(Number(m.internalDate)).toISOString(),
-          unread: (m.labelIds ?? []).includes("UNREAD"),
-          company,
-          contact: contact ? { id: contact.contactId, name: contact.contactName } : null,
-        } satisfies TrackedMail;
-      }),
-    );
-    return { items, next: list.nextPageToken ?? null, tracked: terms.length };
-  });
 }
 
 /** Newsletters and notifications are not answers. */
@@ -270,14 +212,6 @@ export async function findSentThread(userId: string, to: string) {
   }
 }
 
-const decodeEntities = (s: string) =>
-  s
-    .replace(/&#39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
-
 interface Part {
   mimeType: string;
   body?: { data?: string };
@@ -333,9 +267,9 @@ export async function getTrackedMail(userId: string, id: string) {
  * Addresses Gmail could not deliver to in the last `days` days, read from the
  * "Delivery Status Notification" mails (mailer-daemon). Empty when Gmail cannot read.
  */
-export async function bouncedSince(userId: string, days = 60): Promise<string[]> {
+export async function bouncedSince(userId: string, days = 60): Promise<string[] | null> {
   try {
-    if ((await gmailInboxState(userId)) !== "ready") return [];
+    if ((await gmailInboxState(userId)) !== "ready") return null;
     return await withGmail(userId, async (token) => {
       const list = await gmailGet<{ messages?: { id: string }[] }>(
         token,
@@ -360,7 +294,8 @@ export async function bouncedSince(userId: string, days = 60): Promise<string[]>
       ];
     });
   } catch {
-    return [];
+    // Unknown is not "no bounce": nothing is concluded from a failed read.
+    return null;
   }
 }
 

@@ -19,7 +19,4 @@ export const NAV: NavItem[] = [
 ];
 
 /** Helpers kept out of the main path. */
-export const TOOLS_NAV: NavItem[] = [
-  { href: "/assistant", label: "Assistant", icon: dotIcon("spark") },
-  { href: "/inbox", label: "Boîte mail", icon: dotIcon("inbox") },
-];
+export const TOOLS_NAV: NavItem[] = [{ href: "/assistant", label: "Assistant", icon: dotIcon("spark") }];

@@ -17,6 +17,9 @@ import { canSendNow } from "@/lib/email/mailbox";
 import { dropFollowUp, prepareFollowUps, scheduleFollowUps } from "@/lib/outreach/follow-ups";
 import { discoverCompanies, type CompanyHit } from "@/lib/outreach/discover";
 import { hiringCompanies } from "@/lib/outreach/job-finder";
+import { companyNamesFromText, parsePastedJson, type PastedCompany } from "@/lib/outreach/paste-list";
+import { COUNTRIES } from "@/lib/geo/countries";
+import { ask } from "@/lib/ai/improve";
 import {
   BATCH_MAX,
   dismissBatch,
@@ -90,7 +93,9 @@ export async function discoverAction(_prev: DiscoverState, form: FormData): Prom
     .filter(Boolean)
     .join(" ");
   try {
-    const found = hiring ? await hiringCompanies(user.id, jobQuery, n) : await discoverCompanies(user.id, query, n);
+    const found = hiring
+      ? await hiringCompanies(user.id, jobQuery, n)
+      : await discoverCompanies(user.id, query, n, place?.country);
     const hits = found.map((h) => ({
       ...h,
       ...(place?.country && { country: place.country }),
@@ -245,7 +250,7 @@ export async function batchStatusAction() {
   const user = await requireUser();
   const run = await latestBatch(user.id);
   // Cut by a server restart: pick it up again where it stopped.
-  if (run?.status === "running" && !isLive(run.id)) after(() => runBatch(user.id, run.id));
+  if (run?.status === "running" && !isLive(run.id, run.progress)) after(() => runBatch(user.id, run.id));
   return run;
 }
 
@@ -369,4 +374,70 @@ export async function saveFollowUpAction(id: string, body: string): Promise<{ ok
     );
   revalidatePath("/spontaneous");
   return { ok: true, message: t("Enregistré.") };
+}
+
+const PASTE_SYSTEM = `You clean a list of company names copied from a ranking or a database.
+Return only a JSON array: [{"name": "...", "domain": "..."}].
+- Keep real companies and organisations only; drop taglines, descriptions, people and places.
+- Merge duplicates and regional branches of the same organisation into one entry.
+- "domain": the official website domain (e.g. "xero.com"), only when you are sure; otherwise null.
+- Keep the order. No comment, no markdown.`;
+
+/**
+ * Tour 1, "Coller une liste": companies copied from anywhere (a stock list, a ranking, a startup
+ * database) are added and followed in one go, with their country. The text is read without AI
+ * first; the AI, when connected, then drops what is not a company and adds the domains it knows.
+ * The round is tagged like a search, so tour 2 proposes exactly these companies.
+ */
+export async function pasteCompaniesAction(
+  _prev: { ok: boolean; message: string } | null,
+  form: FormData,
+): Promise<{ ok: boolean; message: string }> {
+  const t = await getT();
+  const user = await requireUser();
+  const text = String(form.get("list") ?? "").slice(0, 60_000);
+  const country = COUNTRIES.find((c) => c.id === form.get("country"))?.label ?? null;
+  const sector =
+    String(form.get("sector") ?? "")
+      .trim()
+      .slice(0, 80) || null;
+  const names = companyNamesFromText(text);
+  if (names.length === 0) return { ok: false, message: t("Aucun nom d'entreprise trouvé dans ce texte.") };
+  let list: PastedCompany[] = names.map((name) => ({ name, domain: null }));
+  const cleaned = await ask(user.id, PASTE_SYSTEM, names.join("\n"), 8000)
+    .then((raw) => parsePastedJson(raw))
+    .catch(() => []);
+  // The AI may only shorten the list; an answer that lost most names is ignored.
+  if (cleaned.length >= names.length / 2) list = cleaned;
+  const campaign = `campaign:${new Date().toISOString().slice(0, 16)}`;
+  const ids: string[] = [];
+  let created = 0;
+  for (const c of list) {
+    const r = await upsertCompany(user.id, {
+      name: c.name,
+      website: c.domain,
+      source: "liste",
+      country,
+      sector,
+      follow: true,
+    });
+    if (r.created) created++;
+    ids.push(r.company.id);
+  }
+  await db
+    .update(schema.companies)
+    .set({ tags: sql`array_append(${schema.companies.tags}, ${campaign}::text)` })
+    .where(and(eq(schema.companies.userId, user.id), inArray(schema.companies.id, ids)));
+  revalidatePath("/spontaneous");
+  revalidatePath("/companies");
+  return {
+    ok: true,
+    message: t("{0} entreprise{1} suivie{2} ({3} nouvelle{4}). Le tour 2 te les propose.", [
+      ids.length,
+      ids.length > 1 ? "s" : "",
+      ids.length > 1 ? "s" : "",
+      created,
+      created > 1 ? "s" : "",
+    ]),
+  };
 }

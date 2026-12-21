@@ -122,6 +122,11 @@ export default async function DocsPage() {
               {t("Un email deviné est marqué")} <b>{t("supposé")}</b>
               {t(". Il devient")} <b>{t("vérifié")}</b> {t("quand Hunter le confirme.")}
             </p>
+            <p>
+              {t(
+                "Avant qu'un mail parte, Robin vérifie que le domaine reçoit des emails (gratuit) et, si l'option est active (Paramètres, Prospection), fait confirmer une adresse supposée par Hunter (0,5 crédit). Une adresse refusée écarte son format pour toute l'entreprise ; une adresse livrée sans rejet devient fiable.",
+              )}
+            </p>
           </Section>
 
           <Section id="ecrire" title={t("Tour 3 · Écrire")}>

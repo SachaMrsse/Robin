@@ -422,7 +422,9 @@ export function PipelineBoard({ apps, now }: { apps: BoardItem[]; now: Date }) {
                         {a.replyMailId && (
                           <div className="flex flex-wrap items-center gap-1.5">
                             <a
-                              href={`/inbox/${a.replyMailId}`}
+                              href={`https://mail.google.com/mail/#all/${a.replyMailId}`}
+                              target="_blank"
+                              rel="noreferrer"
                               draggable={false}
                               className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-xs font-medium text-success hover:bg-success/20"
                             >

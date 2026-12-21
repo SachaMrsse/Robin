@@ -1,6 +1,7 @@
 import { getT } from "@/lib/i18n/server";
 import "server-only";
 import { findSentThread, repliesByCompany } from "@/lib/email/gmail-inbox";
+import { checkRecipient } from "./address-check";
 import { firstEmailOf } from "./follow-ups";
 import { replySubject } from "./follow-up";
 import { and, eq, notInArray, sql } from "drizzle-orm";
@@ -189,6 +190,7 @@ async function loadDraft(userId: string, id: string) {
  */
 export async function saveDraftToMailbox(userId: string, id: string) {
   const draft = await loadDraft(userId, id);
+  draft.toEmail = await checkRecipient(userId, draft.id);
   const attachments = await outreachAttachments(userId, draft.resumeId, draft.language as "fr" | "en");
   const { bcc } = await getOutreachSettings(userId);
   const folder = await saveDraft(userId, {
@@ -240,6 +242,8 @@ export async function sendOutreachDraft(userId: string, id: string) {
         .where(eq(emailDrafts.id, draft.id));
       return { attached: 0, bcc: "" };
     }
+    // A first email goes only to an address that passed the check (a follow-up reuses a delivered one).
+    if (!followUp) draft.toEmail = await checkRecipient(userId, draft.id);
     // A follow-up answers the first email in the same Gmail conversation, without the CV again.
     const thread = followUp ? await findSentThread(userId, draft.toEmail!) : null;
     const attachments = followUp

@@ -54,6 +54,13 @@ const CITY_COUNTRY: Record<string, string> = {
   auckland: "nz",
   wellington: "nz",
   christchurch: "nz",
+  tauranga: "nz",
+  dunedin: "nz",
+  queenstown: "nz",
+  rotorua: "nz",
+  napier: "nz",
+  "palmerston north": "nz",
+  "new plymouth": "nz",
 };
 
 export interface Place {
@@ -143,4 +150,20 @@ export function livesElsewhere(profileText: string, companyCountry: string | nul
 export function countryEnglish(label: string | null | undefined): string | null {
   const id = label ? countryOfName(label) : undefined;
   return COUNTRIES.find((c) => c.id === id)?.en ?? null;
+}
+
+/** Country code top-level domains, when they differ from the id or exist at all (none for "us"). */
+const TLD: Record<string, string | null> = { us: null, remote: null };
+
+/**
+ * A company hit that shows it is based in this country: a site on the country's domain (.nz),
+ * or the country or one of its cities named in its description. Search engines return
+ * namesakes and global brands for "companies in New Zealand"; this keeps the local ones.
+ */
+export function inCountry(text: string, domain: string, countryLabel: string): boolean {
+  const id = countryOfName(countryLabel);
+  if (!id) return true;
+  const tld = id in TLD ? TLD[id] : id;
+  if (tld && new RegExp(`\\.${tld}$`).test(domain.toLowerCase())) return true;
+  return placesIn(text).has(id);
 }
