@@ -74,7 +74,8 @@ match your profile, with a fit score.
 ## Principles
 
 - **Your data, your keys, your server.** No central service, no tracking. Keys are encrypted at rest
-  (AES-256-GCM) and never sent back to the browser.
+  (AES-256-GCM) and never sent back to the browser. Passwords are never stored, only a salted scrypt
+  hash; mailboxes connect with OAuth (Gmail, Outlook), so Robin never sees your mailbox password.
 - **No API bill required.** Use your Claude subscription through the local Claude Code CLI, or bring Anthropic,
   OpenAI or Gemini keys. Exa and Hunter are optional.
 - **Spend credits once.** Free methods first; Hunter only for Core companies, never retried in a loop.

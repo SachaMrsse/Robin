@@ -19,9 +19,15 @@ export const auth = betterAuth({
       verification: schema.verification,
     },
   }),
+  // Passwords are never stored: only a salted scrypt hash, which cannot be turned back into the password.
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 10,
+  },
+  // A personal tool on your own machine: stay signed in for 30 days, renewed on each day of use.
+  session: {
+    expiresIn: 60 * 60 * 24 * 30,
+    updateAge: 60 * 60 * 24,
   },
   databaseHooks: {
     user: {
